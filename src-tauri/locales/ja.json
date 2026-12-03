@@ -12,5 +12,15 @@
   "store.offline": "テーマストアに接続できませんでした（{error}）。",
   "store.bad": "テーマストアから予期しない応答がありました。",
   "fmt.decimal": ".",
-  "fmt.percent": "{n}%"
+  "fmt.percent": "{n}%",
+  "builds.early": "序盤",
+  "builds.mid": "中盤",
+  "builds.late": "終盤",
+  "builds.situational": "状況次第",
+  "builds.categoryWr": "{phase} · WR {wr}",
+  "builds.categoryWpa": "{phase} · WPA {wpa}",
+  "builds.annotationWr": "WR {wr} · ピック {pick}",
+  "builds.annotationWpa": "WPA {wpa} · ピック {pick}",
+  "builds.buildName": "{hero} · Companion（{metric}）",
+  "builds.buildDescription": "Deadlock Companionが deadlock-api.com のデータで作成：{metric}によるフェーズ別アイテム、ランク{tier}+（試合の平均）。"
 }

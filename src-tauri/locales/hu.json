@@ -12,5 +12,15 @@
   "store.offline": "A témabolt nem érhető el ({error}).",
   "store.bad": "A témabolt váratlan választ küldött.",
   "fmt.decimal": ",",
-  "fmt.percent": "{n}%"
+  "fmt.percent": "{n}%",
+  "builds.early": "Korai",
+  "builds.mid": "Közép",
+  "builds.late": "Késői",
+  "builds.situational": "Helyzetfüggő",
+  "builds.categoryWr": "{phase} · WR {wr}",
+  "builds.categoryWpa": "{phase} · WPA {wpa}",
+  "builds.annotationWr": "WR {wr} · pick {pick}",
+  "builds.annotationWpa": "WPA {wpa} · pick {pick}",
+  "builds.buildName": "{hero} · Companion ({metric})",
+  "builds.buildDescription": "A Deadlock Companion készítette a deadlock-api.com adataiból: tárgyak fázisonként {metric} szerint, rang {tier}+ (meccsátlag)."
 }

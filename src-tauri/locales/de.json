@@ -12,5 +12,15 @@
   "store.offline": "Der Design-Shop ist nicht erreichbar ({error}).",
   "store.bad": "Der Design-Shop hat etwas Unerwartetes gesendet.",
   "fmt.decimal": ",",
-  "fmt.percent": "{n} %"
+  "fmt.percent": "{n} %",
+  "builds.early": "Früh",
+  "builds.mid": "Mitte",
+  "builds.late": "Spät",
+  "builds.situational": "Situativ",
+  "builds.categoryWr": "{phase} · WR {wr}",
+  "builds.categoryWpa": "{phase} · WPA {wpa}",
+  "builds.annotationWr": "WR {wr} · Pick {pick}",
+  "builds.annotationWpa": "WPA {wpa} · Pick {pick}",
+  "builds.buildName": "{hero} · Companion ({metric})",
+  "builds.buildDescription": "Erstellt von Deadlock Companion mit Daten von deadlock-api.com: Items pro Phase nach {metric}, Rang {tier}+ (Match-Durchschnitt)."
 }

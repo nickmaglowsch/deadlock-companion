@@ -12,5 +12,15 @@
   "store.offline": "เข้าถึงร้านค้าธีมไม่ได้ ({error})",
   "store.bad": "ร้านค้าธีมส่งข้อมูลที่ไม่คาดคิด",
   "fmt.decimal": ".",
-  "fmt.percent": "{n}%"
+  "fmt.percent": "{n}%",
+  "builds.early": "ต้นเกม",
+  "builds.mid": "กลางเกม",
+  "builds.late": "ท้ายเกม",
+  "builds.situational": "ตามสถานการณ์",
+  "builds.categoryWr": "{phase} · WR {wr}",
+  "builds.categoryWpa": "{phase} · WPA {wpa}",
+  "builds.annotationWr": "WR {wr} · เลือก {pick}",
+  "builds.annotationWpa": "WPA {wpa} · เลือก {pick}",
+  "builds.buildName": "{hero} · Companion ({metric})",
+  "builds.buildDescription": "สร้างโดย Deadlock Companion จากข้อมูล deadlock-api.com: ไอเทมแต่ละช่วงตาม {metric} แรงก์ {tier}+ (ค่าเฉลี่ยของแมตช์)"
 }

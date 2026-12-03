@@ -12,5 +12,15 @@
   "store.offline": "Impossible d’accéder à la boutique de thèmes ({error}).",
   "store.bad": "La boutique de thèmes a envoyé une réponse inattendue.",
   "fmt.decimal": ",",
-  "fmt.percent": "{n} %"
+  "fmt.percent": "{n} %",
+  "builds.early": "Début",
+  "builds.mid": "Milieu",
+  "builds.late": "Fin",
+  "builds.situational": "Situationnel",
+  "builds.categoryWr": "{phase} · WR {wr}",
+  "builds.categoryWpa": "{phase} · WPA {wpa}",
+  "builds.annotationWr": "WR {wr} · choix {pick}",
+  "builds.annotationWpa": "WPA {wpa} · choix {pick}",
+  "builds.buildName": "{hero} · Companion ({metric})",
+  "builds.buildDescription": "Créée par Deadlock Companion avec les données de deadlock-api.com : objets par phase selon le {metric}, rang {tier}+ (moyenne de la partie)."
 }

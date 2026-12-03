@@ -12,5 +12,15 @@
   "store.offline": "无法访问主题商店（{error}）。",
   "store.bad": "主题商店返回了意外内容。",
   "fmt.decimal": ".",
-  "fmt.percent": "{n}%"
+  "fmt.percent": "{n}%",
+  "builds.early": "前期",
+  "builds.mid": "中期",
+  "builds.late": "后期",
+  "builds.situational": "视情况",
+  "builds.categoryWr": "{phase} · WR {wr}",
+  "builds.categoryWpa": "{phase} · WPA {wpa}",
+  "builds.annotationWr": "WR {wr} · 登场 {pick}",
+  "builds.annotationWpa": "WPA {wpa} · 登场 {pick}",
+  "builds.buildName": "{hero} · Companion（{metric}）",
+  "builds.buildDescription": "由 Deadlock Companion 根据 deadlock-api.com 数据生成：按 {metric} 的分阶段物品，段位 {tier}+（对局平均）。"
 }

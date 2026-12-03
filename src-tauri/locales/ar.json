@@ -12,5 +12,15 @@
   "store.offline": "تعذر الوصول إلى متجر السمات ({error}).",
   "store.bad": "أرسل متجر السمات شيئًا غير متوقع.",
   "fmt.decimal": ".",
-  "fmt.percent": "{n}%"
+  "fmt.percent": "{n}%",
+  "builds.early": "البداية",
+  "builds.mid": "المنتصف",
+  "builds.late": "النهاية",
+  "builds.situational": "حسب الموقف",
+  "builds.categoryWr": "{phase} · WR {wr}",
+  "builds.categoryWpa": "{phase} · WPA {wpa}",
+  "builds.annotationWr": "WR {wr} · اختيار {pick}",
+  "builds.annotationWpa": "WPA {wpa} · اختيار {pick}",
+  "builds.buildName": "{hero} · Companion ({metric})",
+  "builds.buildDescription": "أنشأها Deadlock Companion ببيانات deadlock-api.com: عناصر لكل مرحلة حسب {metric}، الرتبة {tier}+ (متوسط المباراة)."
 }

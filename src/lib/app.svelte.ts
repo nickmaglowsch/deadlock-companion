@@ -2,7 +2,7 @@
 import { api, type Hero, type HeroStat, type Player, type Rank, type Settings, type Status } from "./api";
 import { setLocale } from "./i18n/index.svelte";
 
-export type Screen = "home" | "heroes" | "matchups" | "profile";
+export type Screen = "home" | "heroes" | "builds" | "matchups" | "profile";
 
 class App {
   status = $state<Status | null>(null);

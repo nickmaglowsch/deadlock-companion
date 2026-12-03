@@ -12,5 +12,15 @@
   "store.offline": "無法連線到主題商店（{error}）。",
   "store.bad": "主題商店傳回了非預期的內容。",
   "fmt.decimal": ".",
-  "fmt.percent": "{n}%"
+  "fmt.percent": "{n}%",
+  "builds.early": "前期",
+  "builds.mid": "中期",
+  "builds.late": "後期",
+  "builds.situational": "視情況",
+  "builds.categoryWr": "{phase} · WR {wr}",
+  "builds.categoryWpa": "{phase} · WPA {wpa}",
+  "builds.annotationWr": "WR {wr} · 選用 {pick}",
+  "builds.annotationWpa": "WPA {wpa} · 選用 {pick}",
+  "builds.buildName": "{hero} · Companion（{metric}）",
+  "builds.buildDescription": "由 Deadlock Companion 依 deadlock-api.com 資料產生：依 {metric} 的分階段物品，牌位 {tier}+（對戰平均）。"
 }

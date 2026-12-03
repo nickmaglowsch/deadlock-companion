@@ -12,5 +12,15 @@
   "store.offline": "Magazinul de teme nu poate fi accesat ({error}).",
   "store.bad": "Magazinul de teme a trimis ceva neașteptat.",
   "fmt.decimal": ",",
-  "fmt.percent": "{n} %"
+  "fmt.percent": "{n} %",
+  "builds.early": "Început",
+  "builds.mid": "Mijloc",
+  "builds.late": "Final",
+  "builds.situational": "Situaționale",
+  "builds.categoryWr": "{phase} · WR {wr}",
+  "builds.categoryWpa": "{phase} · WPA {wpa}",
+  "builds.annotationWr": "WR {wr} · pick {pick}",
+  "builds.annotationWpa": "WPA {wpa} · pick {pick}",
+  "builds.buildName": "{hero} · Companion ({metric})",
+  "builds.buildDescription": "Făcută de Deadlock Companion cu date de la deadlock-api.com: obiecte pe fază după {metric}, rang {tier}+ (media meciului)."
 }

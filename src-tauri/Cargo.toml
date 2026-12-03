@@ -26,6 +26,12 @@ tokio = { version = "1", features = ["fs", "rt", "sync", "time"] }
 # native-tls = SChannel no Windows: sem dependência C extra.
 reqwest = { version = "0.13", default-features = false, features = ["json", "native-tls", "gzip"] }
 tauri-plugin-updater = { version = "2", default-features = false, features = ["native-tls"] }
+# Código de build para "Colar build" no jogo (`build_code.rs`): mensagens escritas à mão, sem protoc.
+prost = { version = "0.14", default-features = false, features = ["derive", "std"] }
+
+[dev-dependencies]
+# Só nos testes: confere o quadro zstd com um decodificador de verdade (Rust puro).
+ruzstd = "0.9"
 
 # Steam: caminho, conta ativa e jogo aberto pelo registro do Windows (só leitura).
 [target.'cfg(windows)'.dependencies]

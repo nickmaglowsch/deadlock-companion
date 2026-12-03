@@ -12,5 +12,15 @@
   "store.offline": "K obchodu s motivy se nelze připojit ({error}).",
   "store.bad": "Obchod s motivy poslal něco nečekaného.",
   "fmt.decimal": ",",
-  "fmt.percent": "{n} %"
+  "fmt.percent": "{n} %",
+  "builds.early": "Začátek",
+  "builds.mid": "Střed",
+  "builds.late": "Konec",
+  "builds.situational": "Situační",
+  "builds.categoryWr": "{phase} · WR {wr}",
+  "builds.categoryWpa": "{phase} · WPA {wpa}",
+  "builds.annotationWr": "WR {wr} · pick {pick}",
+  "builds.annotationWpa": "WPA {wpa} · pick {pick}",
+  "builds.buildName": "{hero} · Companion ({metric})",
+  "builds.buildDescription": "Vytvořil Deadlock Companion z dat deadlock-api.com: předměty podle fáze dle {metric}, rank {tier}+ (průměr zápasu)."
 }
