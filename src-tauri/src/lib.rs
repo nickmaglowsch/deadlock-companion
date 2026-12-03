@@ -8,6 +8,7 @@ pub mod i18n;
 pub mod main_window;
 pub mod meta;
 pub mod overlay;
+pub mod profile;
 pub mod settings;
 pub mod steam;
 pub mod store;
@@ -268,6 +269,9 @@ pub fn run() {
             gamelog::get_game_state,
             overlay::overlay_visible,
             overlay::overlay_build,
+            profile::get_profile,
+            profile::get_profile_heroes,
+            profile::get_profile_vs_next,
             store::store_items,
             store::official_themes,
             store::store_theme,

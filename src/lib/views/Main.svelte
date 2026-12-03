@@ -8,6 +8,7 @@
   import Home from "./Home.svelte";
   import Heroes from "./Heroes.svelte";
   import Matchups from "./Matchups.svelte";
+  import Profile from "./Profile.svelte";
   import SettingsDialog from "./parts/SettingsDialog.svelte";
   import WindowControls from "./parts/WindowControls.svelte";
   import logo from "$lib/assets/logo.png";
@@ -36,6 +37,7 @@
       <button class:on={app.screen === "home"} onclick={() => (app.screen = "home")}>{t("nav.home")}</button>
       <button class:on={app.screen === "heroes"} onclick={() => (app.screen = "heroes")}>{t("nav.heroes")}</button>
       <button class:on={app.screen === "matchups"} onclick={() => (app.screen = "matchups")}>{t("meta.nav")}</button>
+      <button class:on={app.screen === "profile"} onclick={() => (app.screen = "profile")}>{t("profile.nav")}</button>
     </nav>
     <span class="status {steamState}" data-tauri-drag-region title={t(`status.${steamState}Hint`)}>
       <i></i>{t(`status.${steamState}`)}
@@ -43,7 +45,7 @@
     <button class="gear" onclick={() => (app.settingsOpen = true)} aria-label={t("settings.title")} title={t("settings.title")}>⚙</button>
   </header>
   <main>
-    {#if app.screen === "home"}<Home />{:else if app.screen === "matchups"}<Matchups />{:else}<Heroes />{/if}
+    {#if app.screen === "home"}<Home />{:else if app.screen === "matchups"}<Matchups />{:else if app.screen === "profile"}<Profile />{:else}<Heroes />{/if}
   </main>
   <footer class="credits muted">
     {t("app.dataFrom")}
