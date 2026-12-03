@@ -1,0 +1,64 @@
+name: pages
+
+# Landing page (pasta site/) no GitHub Pages: https://nickmaglowsch.github.io/deadlock-companion/
+# O botão de download é fixo (releases/latest/download/DeadlockCompanion-setup.exe, cópia que o
+# release.yml sobe em cada versão). Aqui só se atualizam a pílula de versão e data e o SHA-256
+# (elementos com data-release=...) a partir da última release publicada. Sem release ainda, a
+# pílula e o SHA-256 ficam escondidos (atributo hidden) e o site sai assim mesmo.
+# Sem o gatilho "release published": ele roda na tag, e o ambiente github-pages só aceita a main.
+# O auto-release.yml dispara este workflow na main depois de publicar; release publicada à mão:
+# rode à mão (Actions → pages → Run workflow).
+on:
+  push:
+    branches: [main]
+    paths: ["site/**", ".github/workflows/pages.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  # Dois jobs: o deploy logo depois do upload, no mesmo job, às vezes ainda não acha o artefato.
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Versão, data e SHA-256 da última release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! json=$(gh api "repos/${{ github.repository }}/releases/latest" 2>/dev/null); then
+            echo "Nenhuma release publicada ainda: pílula de versão e SHA-256 ficam escondidos."
+            exit 0
+          fi
+          version=$(jq -r '.tag_name' <<<"$json" | sed 's/^v//')
+          date=$(jq -r '.published_at' <<<"$json" | cut -c1-10 | awk -F- '{print $3"/"$2"/"$1}')
+          # O SHA-256 está nas notas da release ("SHA-256 do instalador: `...`").
+          sha=$(jq -r '.body' <<<"$json" | grep -oE '\b[A-Fa-f0-9]{64}\b' | head -1 | tr 'a-f' 'A-F')
+          sed -i -E "s|(data-release=\"version\">)[^<]*|\1${version}|; s|(data-release=\"date\">)[^<]*|\1${date}|; s| data-release-pill hidden| data-release-pill|" site/index.html
+          if [ -n "$sha" ]; then
+            sed -i -E "s|(data-release=\"sha256\">)[^<]*|\1${sha}|; s| data-release-sha hidden| data-release-sha|" site/index.html
+          fi
+          grep -oE 'data-release(-pill|-sha)?[^>]*>[^<]*' site/index.html
+
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v5

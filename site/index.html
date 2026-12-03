@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="pt-BR" data-type="software" data-radius="soft" data-ground="painting" data-buttons="pill" data-motion>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Deadlock Companion: builds, tier list e pós-partida do Deadlock</title>
+<meta name="description" content="App gratuito e leve para Windows, sem Overwolf: itens por fase com win rate, tier list, confrontos, análise da partida contra o próximo elo e overlay opcional, com dados do deadlock-api.com.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Deadlock Companion: builds, tier list e pós-partida do Deadlock">
+<meta property="og:description" content="Itens por fase com win rate, tier list, confrontos e a sua partida contra o próximo elo. Leve, nativo e sem Overwolf.">
+<meta property="og:image" content="https://nickmaglowsch.github.io/deadlock-companion/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.png" type="image/png">
+<meta name="theme-color" content="#0b0e0a">
+<link rel="canonical" href="https://nickmaglowsch.github.io/deadlock-companion/">
+<meta name="site-kind" content="software">
+<meta name="page-type" content="software">
+<link rel="preload" href="assets/fonts/gloock.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/jost.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/fonts/fonts.css">
+<link rel="stylesheet" href="assets/system.css">
+<link rel="stylesheet" href="assets/ui/cards.css">
+<link rel="stylesheet" href="assets/motion/motion.css">
+<link rel="stylesheet" href="assets/backgrounds/backgrounds.css">
+<link rel="stylesheet" href="assets/layout/layout.css">
+<link rel="stylesheet" href="assets/icons/icon.css">
+<style>
+:root {
+  /* o tema Noir do app: preto esverdeado, creme, verde da marca e menta das almas */
+  --p-bg: #0b0e0a; --p-surface: #10130d; --p-ink: #ffefd7; --p-muted: #a39a88;
+  --p-accent: #5fe69e; --p-accent-ink: #0b0e0a; --p-action: #5fe69e; --p-action-ink: #0b0e0a;
+  --p-inv-bg: #ffefd7; --p-inv-surface: #f3e2c6; --p-inv-ink: #0b0e0a; --p-inv-muted: #5c5547;
+  --p-inv-accent: #0b0e0a; --p-inv-accent-ink: #ffefd7; --p-inv-action: #0b0e0a; --p-inv-action-ink: #ffefd7;
+  --font-display: "Gloock", Georgia, serif;
+  --font-text: "Jost", "Segoe UI", system-ui, sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --display-weight: 400;
+  --display-tracking: 0;
+  --display-tracking-xl: -0.01em;
+  --display-stretch: 100%;
+  --ly-scale: 1.04;
+}
+</style>
+<link rel="stylesheet" href="assets/ui/base.css">
+<script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
+<script src="assets/backgrounds/backgrounds.js"></script>
+<script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
+<link rel="modulepreload" href="assets/moments/moments.js">
+<link rel="modulepreload" href="assets/moments/lib.js">
+<link rel="modulepreload" href="assets/moments/pinned-chapters/moment.js">
+<link rel="modulepreload" href="assets/moments/liquid-type/moment.js">
+<!-- page CSS: only inside visuals, plus one --p-h per card group -->
+<style>
+  /* a janela do app no quadro do herói: a captura real, as linhas de cima acima do degradê */
+  .hero--centred .hero__window > .hero__shot { display: block; height: calc(100% - var(--s-6)); object-fit: cover; object-position: top center; border-radius: 12px; border: 1px solid rgb(95 230 158 / .35); box-shadow: 0 18px 48px rgb(0 0 0 / .55); }
+  .hero__mark { display: inline-block; width: .8em; height: .8em; vertical-align: -.08em; margin-inline: .04em .14em; border-radius: .16em; }
+  .nav__logo, .footer__lede { letter-spacing: 0; }
+  /* as telas do tour: o topo de cada janela, cortado pelo pé do quadro */
+  #telas .frame__img { object-position: top center; }
+  #extras .frame__img { object-position: left top; }
+  #telas .frame { --ratio: 78%; }
+  #partida .mo-pc__visual img { object-position: top center; }
+  /* o overlay e as configurações: cortados de capturas reais, inteiros sobre o escuro do app */
+  #overlay .panel { --p-h: 300px; background: #0b0e0a; }
+  #overlay .panel > .frame__img { object-fit: scale-down; padding: 20px; }
+  #extras .panel { --p-h: 300px; }
+  #extras #copiar .panel > .frame__img { object-fit: scale-down; object-position: center; padding: 16px; background: #0b0e0a; }
+  @media (max-width: 639px) { #overlay .panel { --p-h: 240px; } #extras .panel { --p-h: 200px; } .hero--centred .hero__window > .hero__shot { height: calc(100% - var(--s-4)); } }
+  /* a frase, grande para o seu momento */
+  #regras h2 { font-size: clamp(44px, 6.4vw, 104px); line-height: 1.02; max-width: 14ch; }
+  #regras .statement__body { max-width: 62ch; margin-top: var(--s-7); font-size: var(--t-lead); line-height: 1.5; }
+  #regras .rules { list-style: none; padding: 0; margin-block: var(--s-8) var(--s-6); row-gap: var(--s-5); }
+  #regras .rules li { border-top: 1px solid var(--line); padding-top: var(--s-4); }
+  #regras .rules p { margin-top: var(--s-2); color: var(--muted); max-width: 36ch; }
+  .faq__shot { --ratio: 100%; margin-top: var(--s-7); }
+  .faq__shot .frame__img { object-fit: contain; background: #0b0e0a; }
+  .hero__window .loop-pause:focus-visible { outline-color: var(--p-bg); }
+  @media (max-width: 1023px) { #telas .frame { margin-top: var(--s-6); } }
+  @media (min-width: 640px) and (max-width: 1279px) {
+    #extras { --h: 2; }
+    #extras .grid > .card.span-4 { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); grid-template-rows: auto 1fr; column-gap: var(--s-6); align-items: start; }
+    #extras .grid > .card > .panel { grid-column: 2; grid-row: 1 / span 2; margin-top: 0; --p-h: 260px; }
+  }
+  @media (min-width: 640px) and (max-width: 1023px) { #telas .frame { --ratio: 66%; } #extras .grid > .card > .panel { --p-h: 400px; } }
+  @media (max-width: 639px) {
+    #extras { --hm: 2; }
+    #extras .panel { --p-h: 230px; }
+    #partida:not(.is-live) .mo-pc__visual > img { aspect-ratio: 3 / 2; max-height: none; }
+    main > #partida[data-moment="pinned-chapters"][data-moment]:not(.is-live) { min-height: 200vh; min-height: 200lvh; }
+  }
+  .faq code { font-family: var(--font-mono); font-size: 14px; word-break: break-all; }
+  .kbd { font-family: var(--font-mono); font-size: .88em; white-space: nowrap; }
+</style>
+</head>
+<body>
+<!-- type: software (site-kind software)
+     deal: hero centred, nav nav-centre, close close-type, footer footer-dark, rhythm dark-band (the overlay
+     section on the inverse ground), buttons pill, mark: the app's own icon, palette: the app's Noir theme
+     (#0b0e0a / #10130d, cream #ffefd7, green #5fe69e), type: Gloock titles + Jost text (OFL, served locally);
+     effect painterly-landscape in the hero window
+     moments: pinned-chapters in #partida (the analysis after a match, then the profile), liquid-type in #regras
+     (the one rule the app keeps). Beats: hero, #partida, #regras, each with a calm section between. -->
+<header class="nav nav--centre">
+  <div class="wrap nav__bar">
+    <a class="skip-link" href="#top">Pular para o conteúdo</a>
+    <a class="nav__logo" href="#top"><img src="img/icon.png" alt="" width="28" height="28">Deadlock Companion</a>
+    <nav class="nav__links" aria-label="Principal">
+      <div class="nav__item"><a class="nav__link" href="#telas">Telas</a></div>
+      <div class="nav__item"><a class="nav__link" href="#partida">Pós-partida</a></div>
+      <div class="nav__item"><a class="nav__link" href="#overlay">Overlay</a></div>
+      <div class="nav__item">
+        <a class="nav__link" href="#extras">Mais <svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        <div class="nav__menu">
+          <div class="wrap grid">
+            <div class="menu-col span-4">
+              <p class="t-label">Build no jogo e o visual</p>
+              <a href="#copiar">Copiar build<span>Código para colar no editor de builds</span></a>
+              <a href="#idiomas">22 idiomas<span>Pelo idioma da sua Steam</span></a>
+              <a href="#tema">Tema Noir<span>Verde e creme sobre o preto</span></a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </nav>
+    <div class="nav__actions">
+      <a class="btn btn--primary" href="https://github.com/nickmaglowsch/deadlock-companion/releases/latest/download/DeadlockCompanion-setup.exe">Baixar para Windows</a>
+    </div>
+    <button class="nav__toggle" type="button" aria-expanded="false" aria-label="Menu">
+      <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero hero--centred" data-enter aria-labelledby="hero-h">
+    <div class="wrap"><div class="hero-text">
+      <div class="hero__c">
+        <!-- o pages.yml tira o "hidden" e preenche versão e data quando há uma release publicada -->
+        <a class="pill" data-release-pill hidden href="https://github.com/nickmaglowsch/deadlock-companion/releases/latest"><span>Versão <span data-release="version">0.1.0</span> · <span data-release="date">03/12/2026</span></span><span class="muted">Ver as notas da versão</span></a>
+        <h1 id="hero-h" aria-label="Builds, tier list e pós-partida do Deadlock"><img class="hero__mark" src="img/icon.png" alt=""> Builds, tier list e <span style="white-space: nowrap">pós-partida</span> do Deadlock</h1>
+        <p class="hero__lead">Itens por fase com win rate, a nota de cada herói e a sua partida contra o próximo elo, com dados do deadlock-api.com. Leve, nativo e sem Overwolf. Grátis para Windows 10 e 11.</p>
+        <div class="btn-row">
+          <a class="btn btn--primary" href="https://github.com/nickmaglowsch/deadlock-companion/releases/latest/download/DeadlockCompanion-setup.exe">Baixar para Windows<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+          <a class="btn btn--secondary" href="https://github.com/nickmaglowsch/deadlock-companion">Ver o código no GitHub</a>
+        </div>
+      </div>
+      <div class="hero__window" data-fx="painterly-landscape" data-fx-seed="11" data-fx-palette='{"bg":"#0b0e0a","surface":"#10130d","ink":"#ffefd7","muted":"#a39a88","accent":"#5fe69e"}'>
+        <img class="ly-piece hero__shot" src="img/s/builds-1440.webp" srcset="img/s/builds-800.webp 800w, img/s/builds-1440.webp 1440w" sizes="(max-width: 639px) 100vw, 880px" width="1440" height="1126" alt="Janela do Deadlock Companion na tela de Builds do Infernus: build sugerida com o win rate de cada fase e o botão Copiar build, itens por fase com custo, WR, escolha e compras, ordem de habilidades e builds da comunidade">
+      </div>
+    </div></div>
+  </section>
+
+  <section class="section" id="telas" aria-labelledby="telas-h">
+    <div class="wrap">
+      <div class="grid">
+        <div class="span-5">
+          <div class="section-head">
+            <h2 id="telas-h">Builds, tier list e confrontos na mesma janela</h2>
+            <p>Escolha o elo e o período uma vez. O filtro de elo é o elo médio da partida, como no deadlock-api.com, e a janela diz isso.</p>
+          </div>
+          <div class="tabs" role="tablist" aria-label="Telas do app">
+            <button class="tab" role="tab" id="tab-builds" aria-selected="true" aria-controls="painel-builds tela-builds">Builds</button>
+            <button class="tab" role="tab" id="tab-tier" aria-selected="false" aria-controls="painel-tier tela-tier">Tier list</button>
+            <button class="tab" role="tab" id="tab-conf" aria-selected="false" aria-controls="painel-conf tela-conf">Confrontos</button>
+          </div>
+          <div class="tab-panels">
+            <div role="tabpanel" id="painel-builds" aria-labelledby="tab-builds"><p>Para cada herói, os itens do início, do meio e do fim com custo, win rate ou WPA, escolha e compras; a ordem de habilidades mais comum ou a de maior WR; e as builds mais favoritadas da comunidade na semana.</p></div>
+            <div role="tabpanel" id="painel-tier" aria-labelledby="tab-tier" hidden><p>Uma nota de S+ a D para cada herói, com win rate, a tendência dos últimos dias, escolha, partidas, KDA e almas por partida.</p></div>
+            <div role="tabpanel" id="painel-conf" aria-labelledby="tab-conf" hidden><p>Contra quem o herói vai bem, contra quem ele sofre e com quem ele combina, com a diferença no win rate e o número de partidas. Dá para olhar só a mesma lane.</p></div>
+          </div>
+        </div>
+        <div class="frame frame--split span-6 start-7">
+          <img class="frame__img" id="tela-builds" src="img/s/builds-1440.webp" srcset="img/s/builds-800.webp 800w, img/s/builds-1440.webp 1440w" sizes="(max-width: 1023px) 100vw, 50vw" width="1440" height="1126" alt="Tela de Builds: itens por fase com win rate, ordem de habilidades e builds da comunidade" loading="lazy">
+          <img class="frame__img" id="tela-tier" src="img/s/heroes-1440.webp" srcset="img/s/heroes-800.webp 800w, img/s/heroes-1440.webp 1440w" sizes="(max-width: 1023px) 100vw, 50vw" width="1440" height="943" alt="Tier list: nota de S+ a D, win rate, tendência, escolha, partidas, KDA e almas por partida de cada herói" loading="lazy" hidden>
+          <img class="frame__img" id="tela-conf" src="img/s/matchups-1440.webp" srcset="img/s/matchups-800.webp 800w, img/s/matchups-1440.webp 1440w" sizes="(max-width: 1023px) 100vw, 50vw" width="1440" height="943" alt="Confrontos do Infernus: contra quem vai bem, contra quem sofre, melhores e piores aliados" loading="lazy" hidden>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="partida" style="--h: 2" data-moment="pinned-chapters" aria-labelledby="partida-h">
+    <div class="wrap mo-pc__grid">
+      <div class="mo-pc__text">
+        <h2 id="partida-h">Depois da partida: o que foi bem e o que melhorar</h2>
+        <ol class="mo-pc__steps">
+          <li class="mo-pc__step">
+            <h3>Você contra o próximo elo</h3>
+            <p>A análise abre sozinha quando a partida aparece no deadlock-api.com (dá para desligar). Almas, last hits e dano por minuto, mortes e abates contra a média do seu herói no próximo elo, em partidas de duração parecida. Só conta como diferença o que passa da variação normal.</p>
+            <figure class="mo-pc__visual"><img src="img/s/resumo-1440.webp" srcset="img/s/resumo-800.webp 800w, img/s/resumo-1440.webp 1440w" sizes="(max-width: 1023px) 100vw, 50vw" alt="Resumo da partida: almas, last hits e dano por minuto, mortes e abates contra a média do próximo elo, com o que foi bem e o que melhorar" width="1440" height="943" loading="lazy"></figure>
+          </li>
+          <li class="mo-pc__step">
+            <h3>Placar só com heróis</h3>
+            <p>Os dois times com KDA, almas, last hits, dano, cura e nível de cada um. Os outros jogadores aparecem só pelo herói: nenhum nome é mostrado nem salvo.</p>
+            <figure class="mo-pc__visual"><img src="img/s/placar-1440.webp" srcset="img/s/placar-800.webp 800w, img/s/placar-1440.webp 1440w" sizes="(max-width: 1023px) 100vw, 50vw" alt="Placar da partida: os dois times por herói, com KDA, almas, last hits, dano, cura e nível" width="1440" height="943" loading="lazy"></figure>
+          </li>
+          <li class="mo-pc__step">
+            <h3>Gráficos, itens e mortes</h3>
+            <p>As almas dos times e a diferença minuto a minuto, a sua rota contra os oponentes, os seus itens na ordem da compra e cada morte com o herói que matou e o tempo até renascer.</p>
+            <figure class="mo-pc__visual"><img src="img/s/graficos-1440.webp" srcset="img/s/graficos-800.webp 800w, img/s/graficos-1440.webp 1440w" sizes="(max-width: 1023px) 100vw, 50vw" alt="Gráficos da partida: almas dos dois times e a diferença de almas ao longo do tempo" width="1440" height="943" loading="lazy"></figure>
+          </li>
+          <li class="mo-pc__step">
+            <h3>Perfil: seus heróis e o seu elo</h3>
+            <p>Os seus heróis contra a média de cada um no seu elo, a evolução do elo, você contra o próximo elo nas últimas partidas e em que percentil dos jogadores ranqueados você está.</p>
+            <figure class="mo-pc__visual"><img src="img/s/profile-1440.webp" srcset="img/s/profile-800.webp 800w, img/s/profile-1440.webp 1440w" sizes="(max-width: 1023px) 100vw, 50vw" alt="Perfil: elo e percentil, gráfico da evolução do elo e você contra o próximo elo por minuto" width="1440" height="943" loading="lazy"></figure>
+          </li>
+        </ol>
+      </div>
+      <div class="mo-pc__visuals frame"></div>
+    </div>
+  </section>
+
+  <section class="section ground-inverse" id="overlay" aria-labelledby="overlay-h">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="overlay-h">Overlay na partida. <span class="muted">Em beta e desligado por padrão.</span></h2>
+      </div>
+      <div class="grid">
+        <article class="card card--row span-6 m-nolift">
+          <h3 class="t-card">Os itens de agora e os de depois</h3>
+          <p>Uma janela à parte, por cima do jogo, que deixa o clique passar. O herói e a fase vêm do console do jogo; o tempo é estimado desde o início da partida.</p>
+          <div class="panel"><img class="frame__img" src="img/s/overlay.webp" width="516" height="544" alt="Overlay do Infernus em partida: itens de agora e de depois, cada um com o win rate no elo escolhido" loading="lazy"></div>
+        </article>
+        <article class="card card--row span-6 m-nolift">
+          <h3 class="t-card">Liga nas configurações</h3>
+          <p>Precisa do modo de vídeo Janela sem bordas e da opção de inicialização <span class="kbd">-condebug</span> (Steam → Deadlock → Propriedades). O app confere se o console está sendo gravado.</p>
+          <div class="panel"><img class="frame__img" src="img/s/config.webp" width="916" height="932" alt="Configurações: idioma, elo e período das estatísticas, overlay na partida (beta) com as instruções, abrir a análise no fim da partida e tema" loading="lazy"></div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="regras" data-moment="liquid-type" aria-labelledby="regras-h">
+    <div class="wrap">
+      <h2 id="regras-h" class="mo-lt__type">O app não toca no processo do jogo</h2>
+      <p class="statement__body">O Deadlock Companion não lê nem escreve a memória do Deadlock, não injeta nada, não desenha dentro do jogo e não mexe nos arquivos dele. Lê o registro do Windows para saber a conta e se o jogo está aberto, o console que o próprio jogo grava com <span class="kbd">-condebug</span> e os dados públicos do deadlock-api.com.</p>
+      <ul class="grid rules">
+        <li class="span-4"><h3 class="t-card">Só a área de transferência, no seu clique</h3><p>Copiar build põe o código na área de transferência. Colar no editor de builds é com você.</p></li>
+        <li class="span-4"><h3 class="t-card">Sem login na Steam</h3><p>O app não pede senha nem fala com os servidores do jogo. A conta vem da Steam já logada.</p></li>
+        <li class="span-4"><h3 class="t-card">Nenhum nome de outro jogador</h3><p>Placar e confrontos mostram heróis. Nada sobre os outros jogadores é salvo.</p></li>
+      </ul>
+      <p><a class="link" href="privacidade.html">Ler o que sai do seu PC</a></p>
+    </div>
+  </section>
+
+  <section class="section" id="extras" aria-labelledby="extras-h">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="extras-h">A build no jogo, 22 idiomas e o tema Noir. <span class="muted">O resto do app.</span></h2>
+      </div>
+      <div class="grid">
+        <article class="card card--row span-4 m-nolift" id="copiar">
+          <h3 class="t-card">Copia a build para o jogo (em teste)</h3>
+          <p>Um código para Colar build no editor de builds do Deadlock, com o win rate no nome de cada fase e a ordem de habilidades. Ainda em teste: confira no jogo.</p>
+          <div class="panel"><img class="frame__img" src="img/s/copiar-build.webp" width="1248" height="456" alt="Build sugerida: quatro itens por fase com o win rate de início, meio e fim, e o botão Copiar build" loading="lazy"></div>
+        </article>
+        <article class="card card--row span-4 m-nolift" id="idiomas">
+          <h3 class="t-card">Fala a língua da sua Steam</h3>
+          <p>22 idiomas na janela, pelo idioma da Steam ou escolhido à mão. Os nomes de heróis e itens vêm do próprio jogo.</p>
+          <div class="panel"><img class="frame__img" src="img/s/idiomas-1440.webp" srcset="img/s/idiomas-800.webp 800w, img/s/idiomas-1440.webp 1440w" sizes="(max-width: 1023px) 100vw, 33vw" width="1440" height="943" alt="Tier list com a janela em japonês" loading="lazy"></div>
+        </article>
+        <article class="card card--row span-4 m-nolift" id="tema">
+          <h3 class="t-card">Veste o tema Noir</h3>
+          <p>Verde e creme sobre o preto, com Gloock nos títulos e Jost no texto, fontes livres embutidas no app. A tela inicial traz o seu elo e as últimas partidas.</p>
+          <div class="panel"><img class="frame__img" src="img/s/home-1440.webp" srcset="img/s/home-800.webp 800w, img/s/home-1440.webp 1440w" sizes="(max-width: 1023px) 100vw, 33vw" width="1440" height="943" alt="Tela inicial no tema Noir: o elo e as últimas partidas com herói, resultado, K/D/A, almas e duração" loading="lazy"></div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="perguntas" aria-labelledby="perguntas-h">
+    <div class="wrap">
+      <div class="grid">
+        <div class="span-5">
+          <div class="section-head">
+            <h2 id="perguntas-h">Perguntas sobre o app</h2>
+            <p><a class="link" href="https://github.com/nickmaglowsch/deadlock-companion/issues">Abrir uma issue no GitHub</a></p>
+          </div>
+          <div class="frame frame--photo faq__shot"><img class="frame__img" src="img/s/config.webp" width="916" height="932" alt="Configurações do app: idioma, elo das estatísticas, período, atualizações, overlay, análise no fim da partida e tema" loading="lazy"></div>
+        </div>
+        <div class="faq span-6 start-7">
+          <div class="faq__item"><h3>O app mexe no jogo?</h3><p>Não. Não lê memória, não injeta nada e não desenha dentro do jogo; o overlay é uma janela à parte. O app não é aprovado pela Valve.</p></div>
+          <div class="faq__item"><h3>O que vem desligado no app?</h3><p>O overlay, que está em beta. A análise no fim da partida vem ligada e desliga nas configurações.</p></div>
+          <div class="faq__item"><h3>Por que o Windows avisa ao instalar?</h3><p>O instalador ainda não tem certificado de assinatura. Clique em Mais informações e em Executar assim mesmo.</p></div>
+          <div class="faq__item"><h3>Como confiro o instalador do app?</h3><p>Pelo SHA-256 publicado nas notas de cada versão no GitHub.<span data-release-sha hidden> O da última: <code data-release="sha256"></code></span></p></div>
+          <div class="faq__item"><h3>De onde vêm os números?</h3><p>Do deadlock-api.com, guardados no seu PC por algumas horas. O elo dos filtros é o elo médio da partida, não o de cada jogador.</p></div>
+          <div class="faq__item"><h3>E se a minha conta fez opt-out?</h3><p>Uma conta que pediu opt-out em deadlock-api.com/data-privacy aparece como perfil protegido: o app não mostra as estatísticas dela.</p></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer closing footer--dark ground-inverse" id="contact" aria-labelledby="close-h">
+  <div class="wrap">
+    <div class="closing__cta close--type">
+      <div class="section-head">
+        <h2 id="close-h">Instale antes da próxima partida</h2>
+        <p>Grátis e de código aberto (MIT). Depois, o app avisa quando sai versão nova e atualiza no clique.</p>
+      </div>
+      <a class="btn btn--primary btn--xl btn--wide" href="https://github.com/nickmaglowsch/deadlock-companion/releases/latest/download/DeadlockCompanion-setup.exe">Baixar para Windows<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+    </div>
+    <div class="closing__links">
+      <div class="grid">
+        <div class="span-4 stack-4">
+          <a class="nav__logo" href="#top"><img src="img/icon.png" alt="" width="28" height="28">Deadlock Companion</a>
+          <p class="footer__lede">Builds, tier list e pós-partida do Deadlock, num app leve e sem Overwolf.</p>
+        </div>
+        <div class="span-2 footer__col"><h3>App</h3><ul><li><a href="#telas">Telas</a></li><li><a href="#partida">Pós-partida</a></li><li><a href="#overlay">Overlay</a></li><li><a href="#extras">Mais</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Projeto</h3><ul><li><a href="https://github.com/nickmaglowsch/deadlock-companion">Código</a></li><li><a href="https://github.com/nickmaglowsch/deadlock-companion/releases">Versões</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Dados</h3><ul><li><a href="https://deadlock-api.com">deadlock-api.com</a></li><li><a href="https://deadlock-api.com/data-privacy">Opt-out de dados</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Ajuda</h3><ul><li><a href="#perguntas">Perguntas</a></li><li><a href="privacidade.html">Privacidade</a></li><li><a href="https://github.com/nickmaglowsch/deadlock-companion/issues">Relatar um problema</a></li></ul></div>
+      </div>
+      <div class="footer__legal">
+        <span>&copy; 2026 Deadlock Companion · Licença MIT &nbsp; <a href="privacidade.html">Privacidade</a></span>
+        <div class="socials"></div>
+        <span>Não afiliado à Valve nem ao deadlock-api.com. Deadlock é uma marca da Valve Corporation. Estatísticas do deadlock-api.com.</span>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<nav class="actionbar" aria-label="Ações rápidas">
+  <a class="btn btn--primary" href="https://github.com/nickmaglowsch/deadlock-companion/releases/latest/download/DeadlockCompanion-setup.exe">Baixar para Windows</a>
+</nav>
+
+<script type="module" src="assets/system.js"></script>
+<script type="module" src="assets/motion/motion.js"></script>
+<script type="module" src="assets/layout/layout.js"></script>
+</body>
+</html>

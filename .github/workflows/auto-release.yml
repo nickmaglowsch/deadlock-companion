@@ -7,6 +7,7 @@ name: auto-release
 #    Se um PR já trocou a versão para acima da última tag, ela é usada como está.
 # 2. release: build, testes, latest.json e release publicada com as notas de
 #    .github/release-notes.md (release.yml, chamado como workflow reutilizável).
+# 3. site: dispara o pages.yml (release criada pelo GITHUB_TOKEN não dispara o evento "published").
 # Mudança só no site, na documentação ou nos workflows não gera versão.
 # À mão (Actions → auto-release → Run workflow), "dry_run" (padrão) só mostra a versão e as notas
 # e faz o build sem tag nem release, para testar o fluxo.
@@ -60,3 +61,12 @@ jobs:
       changes: ${{ needs.version.outputs.changes }}
     secrets: inherit
 
+  site:
+    needs: [version, release]
+    if: needs.version.outputs.tag != ''
+    runs-on: ubuntu-latest
+    steps:
+      - name: Atualiza a landing page (versão, data e SHA-256)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run pages.yml --repo "${{ github.repository }}" --ref main
