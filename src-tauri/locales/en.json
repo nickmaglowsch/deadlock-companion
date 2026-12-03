@@ -12,5 +12,15 @@
   "store.offline": "Could not reach the theme store ({error}).",
   "store.bad": "The theme store sent something unexpected.",
   "fmt.decimal": ".",
-  "fmt.percent": "{n}%"
+  "fmt.percent": "{n}%",
+  "builds.early": "Early game",
+  "builds.mid": "Mid game",
+  "builds.late": "Late game",
+  "builds.situational": "Situational",
+  "builds.categoryWr": "{phase} · WR {wr}",
+  "builds.categoryWpa": "{phase} · WPA {wpa}",
+  "builds.annotationWr": "WR {wr} · pick {pick}",
+  "builds.annotationWpa": "WPA {wpa} · pick {pick}",
+  "builds.buildName": "{hero} · Companion ({metric})",
+  "builds.buildDescription": "Made by Deadlock Companion with deadlock-api.com data: items per phase by {metric}, rank {tier}+ (match average)."
 }

@@ -12,5 +12,15 @@
   "store.offline": "테마 스토어에 연결할 수 없습니다({error}).",
   "store.bad": "테마 스토어가 예상치 못한 응답을 보냈습니다.",
   "fmt.decimal": ".",
-  "fmt.percent": "{n}%"
+  "fmt.percent": "{n}%",
+  "builds.early": "초반",
+  "builds.mid": "중반",
+  "builds.late": "후반",
+  "builds.situational": "상황별",
+  "builds.categoryWr": "{phase} · WR {wr}",
+  "builds.categoryWpa": "{phase} · WPA {wpa}",
+  "builds.annotationWr": "WR {wr} · 픽률 {pick}",
+  "builds.annotationWpa": "WPA {wpa} · 픽률 {pick}",
+  "builds.buildName": "{hero} · Companion ({metric})",
+  "builds.buildDescription": "Deadlock Companion이 deadlock-api.com 데이터로 만듦: {metric} 기준 단계별 아이템, 랭크 {tier}+ (경기 평균)."
 }

@@ -12,5 +12,15 @@
   "store.offline": "Tema mağazasına ulaşılamadı ({error}).",
   "store.bad": "Tema mağazası beklenmeyen bir şey gönderdi.",
   "fmt.decimal": ",",
-  "fmt.percent": "%{n}"
+  "fmt.percent": "%{n}",
+  "builds.early": "Erken",
+  "builds.mid": "Orta",
+  "builds.late": "Geç",
+  "builds.situational": "Duruma göre",
+  "builds.categoryWr": "{phase} · WR {wr}",
+  "builds.categoryWpa": "{phase} · WPA {wpa}",
+  "builds.annotationWr": "WR {wr} · seçilme {pick}",
+  "builds.annotationWpa": "WPA {wpa} · seçilme {pick}",
+  "builds.buildName": "{hero} · Companion ({metric})",
+  "builds.buildDescription": "Deadlock Companion tarafından deadlock-api.com verileriyle hazırlandı: {metric} ile evre başına eşyalar, rütbe {tier}+ (maç ortalaması)."
 }

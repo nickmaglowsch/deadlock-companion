@@ -2,6 +2,8 @@
 //! do deadlock-api.com. Fica na bandeja; a janela abre pelo ícone. Nunca toca no processo do jogo.
 
 pub mod app;
+pub mod build_code;
+pub mod builds;
 pub mod dapi;
 pub mod gamelog;
 pub mod i18n;
@@ -278,6 +280,8 @@ pub fn run() {
             postgame::get_match_compare,
             postgame::get_match_items,
             postgame::take_pending_match,
+            builds::get_shop_items,
+            builds::get_hero_builds,
             store::store_items,
             store::official_themes,
             store::store_theme,
@@ -315,6 +319,10 @@ pub fn cli(args: &[String]) -> bool {
         }
         Some("--gamelog") => {
             gamelog::cli(args.get(1).map(String::as_str));
+            true
+        }
+        Some("--build-code") => {
+            tauri::async_runtime::block_on(builds::cli(&args[1..]));
             true
         }
         _ => false,

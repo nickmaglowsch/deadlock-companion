@@ -12,5 +12,15 @@
   "store.offline": "Không truy cập được cửa hàng giao diện ({error}).",
   "store.bad": "Cửa hàng giao diện trả về dữ liệu không mong đợi.",
   "fmt.decimal": ",",
-  "fmt.percent": "{n}%"
+  "fmt.percent": "{n}%",
+  "builds.early": "Đầu trận",
+  "builds.mid": "Giữa trận",
+  "builds.late": "Cuối trận",
+  "builds.situational": "Tùy tình huống",
+  "builds.categoryWr": "{phase} · WR {wr}",
+  "builds.categoryWpa": "{phase} · WPA {wpa}",
+  "builds.annotationWr": "WR {wr} · chọn {pick}",
+  "builds.annotationWpa": "WPA {wpa} · chọn {pick}",
+  "builds.buildName": "{hero} · Companion ({metric})",
+  "builds.buildDescription": "Tạo bởi Deadlock Companion với dữ liệu deadlock-api.com: trang bị theo giai đoạn theo {metric}, rank {tier}+ (trung bình trận)."
 }

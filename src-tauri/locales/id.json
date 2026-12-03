@@ -12,5 +12,15 @@
   "store.offline": "Toko tema tidak dapat dijangkau ({error}).",
   "store.bad": "Toko tema mengirim sesuatu yang tidak terduga.",
   "fmt.decimal": ",",
-  "fmt.percent": "{n}%"
+  "fmt.percent": "{n}%",
+  "builds.early": "Awal",
+  "builds.mid": "Tengah",
+  "builds.late": "Akhir",
+  "builds.situational": "Situasional",
+  "builds.categoryWr": "{phase} · WR {wr}",
+  "builds.categoryWpa": "{phase} · WPA {wpa}",
+  "builds.annotationWr": "WR {wr} · pick {pick}",
+  "builds.annotationWpa": "WPA {wpa} · pick {pick}",
+  "builds.buildName": "{hero} · Companion ({metric})",
+  "builds.buildDescription": "Dibuat oleh Deadlock Companion dengan data deadlock-api.com: item per fase menurut {metric}, rank {tier}+ (rata-rata pertandingan)."
 }

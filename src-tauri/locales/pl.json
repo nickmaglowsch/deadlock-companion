@@ -12,5 +12,15 @@
   "store.offline": "Nie udało się połączyć ze sklepem motywów ({error}).",
   "store.bad": "Sklep motywów przysłał coś nieoczekiwanego.",
   "fmt.decimal": ",",
-  "fmt.percent": "{n}%"
+  "fmt.percent": "{n}%",
+  "builds.early": "Początek",
+  "builds.mid": "Środek",
+  "builds.late": "Koniec",
+  "builds.situational": "Sytuacyjne",
+  "builds.categoryWr": "{phase} · WR {wr}",
+  "builds.categoryWpa": "{phase} · WPA {wpa}",
+  "builds.annotationWr": "WR {wr} · pick {pick}",
+  "builds.annotationWpa": "WPA {wpa} · pick {pick}",
+  "builds.buildName": "{hero} · Companion ({metric})",
+  "builds.buildDescription": "Stworzone przez Deadlock Companion z danych deadlock-api.com: przedmioty na fazę według {metric}, ranga {tier}+ (średnia meczu)."
 }

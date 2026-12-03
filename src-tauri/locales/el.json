@@ -12,5 +12,15 @@
   "store.offline": "Δεν ήταν δυνατή η σύνδεση με το κατάστημα θεμάτων ({error}).",
   "store.bad": "Το κατάστημα θεμάτων έστειλε κάτι απροσδόκητο.",
   "fmt.decimal": ",",
-  "fmt.percent": "{n}%"
+  "fmt.percent": "{n}%",
+  "builds.early": "Αρχή",
+  "builds.mid": "Μέση",
+  "builds.late": "Τέλος",
+  "builds.situational": "Ανάλογα",
+  "builds.categoryWr": "{phase} · WR {wr}",
+  "builds.categoryWpa": "{phase} · WPA {wpa}",
+  "builds.annotationWr": "WR {wr} · επιλογή {pick}",
+  "builds.annotationWpa": "WPA {wpa} · επιλογή {pick}",
+  "builds.buildName": "{hero} · Companion ({metric})",
+  "builds.buildDescription": "Από το Deadlock Companion με δεδομένα του deadlock-api.com: αντικείμενα ανά φάση κατά {metric}, κατάταξη {tier}+ (μέσος όρος αγώνα)."
 }

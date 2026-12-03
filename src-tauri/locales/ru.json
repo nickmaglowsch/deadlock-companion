@@ -12,5 +12,15 @@
   "store.offline": "Не удалось открыть магазин тем ({error}).",
   "store.bad": "Магазин тем прислал что-то неожиданное.",
   "fmt.decimal": ",",
-  "fmt.percent": "{n} %"
+  "fmt.percent": "{n} %",
+  "builds.early": "Начало",
+  "builds.mid": "Середина",
+  "builds.late": "Конец",
+  "builds.situational": "По ситуации",
+  "builds.categoryWr": "{phase} · WR {wr}",
+  "builds.categoryWpa": "{phase} · WPA {wpa}",
+  "builds.annotationWr": "WR {wr} · пик {pick}",
+  "builds.annotationWpa": "WPA {wpa} · пик {pick}",
+  "builds.buildName": "{hero} · Companion ({metric})",
+  "builds.buildDescription": "Собрано Deadlock Companion по данным deadlock-api.com: предметы по фазам по {metric}, ранг {tier}+ (средний по матчу)."
 }
