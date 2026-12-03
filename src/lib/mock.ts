@@ -1,6 +1,7 @@
 // Dados de exemplo para `npm run dev` no navegador (sem o backend). Nomes e números inventados.
 import type { Hero, HeroStat, Player, Rank, Settings, Status } from "./api";
 import { query } from "./env";
+import { mockMeta } from "./meta/mock";
 
 const IMG = "https://assets-bucket.deadlock-api.com/assets-api-res/images";
 
@@ -76,6 +77,7 @@ function mockThemes(cmd: string, args: Record<string, unknown>): unknown {
 }
 
 export function mock(cmd: string, args: Record<string, unknown>): unknown {
+  if (cmd.startsWith("meta_")) return mockMeta(cmd, args);
   if (cmd.endsWith("_theme") || cmd.endsWith("_themes") || cmd === "official_themes") return mockThemes(cmd, args);
   if (cmd === "save_settings") return Object.assign(settings, (args as { settings: Settings }).settings);
   const fake: Record<string, unknown> = {

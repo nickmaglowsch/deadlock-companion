@@ -5,6 +5,7 @@ pub mod app;
 pub mod dapi;
 pub mod i18n;
 pub mod main_window;
+pub mod meta;
 pub mod settings;
 pub mod steam;
 pub mod store;
@@ -258,6 +259,9 @@ pub fn run() {
             get_hero_stats,
             get_player,
             get_ranks,
+            meta::meta_tier_list,
+            meta::meta_trends,
+            meta::meta_matchups,
             store::store_items,
             store::official_themes,
             store::store_theme,
