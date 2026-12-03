@@ -465,7 +465,7 @@ impl Tail {
 /// Último estado (para o comando e para a janela do overlay que acabou de abrir).
 static CURRENT: Mutex<Option<GameState>> = Mutex::new(None);
 
-fn current() -> GameState {
+pub fn current() -> GameState {
     CURRENT
         .lock()
         .unwrap_or_else(|e| e.into_inner())

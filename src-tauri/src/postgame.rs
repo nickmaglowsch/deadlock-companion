@@ -717,12 +717,19 @@ impl Watch {
 pub async fn watcher(app: AppHandle) {
     let shared = app.state::<Arc<Shared>>().inner().clone();
     let mut watch = Watch::default();
+    // Partida nova achada enquanto não dava para abrir a janela (jogador numa partida, ou jogo aberto
+    // sem o console para saber): abre quando puder.
+    let mut deferred = false;
     loop {
         tokio::time::sleep(TICK).await;
         let (running, account) = {
             let st = shared.status.lock().await;
             (st.steam.game_running, st.steam.account_id)
         };
+        if deferred && may_show(running, &crate::gamelog::current()) {
+            deferred = false;
+            crate::show_main(&app);
+        }
         if !watch.tick(running, account, Instant::now()) {
             continue;
         }
@@ -738,13 +745,47 @@ pub async fn watcher(app: AppHandle) {
         }
         *PENDING.lock().unwrap_or_else(|e| e.into_inner()) = Some(id);
         let _ = app.emit(EVENT_OPEN, id);
-        crate::show_main(&app);
+        if may_show(running, &crate::gamelog::current()) {
+            crate::show_main(&app);
+        } else {
+            deferred = true;
+        }
     }
+}
+
+/// A janela só aparece sozinha quando não atrapalha o jogo: com ele fechado, ou aberto fora de uma
+/// partida e com o console (`-condebug`) dizendo isso. Sem o console não dá para saber se o jogador
+/// já está na partida seguinte, então espera o jogo fechar (a partida fica guardada para a janela).
+fn may_show(running: bool, game: &crate::gamelog::GameState) -> bool {
+    !running || (game.log == crate::gamelog::LogStatus::Active && !game.in_match)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn never_pops_over_a_match() {
+        use crate::gamelog::{GameState, LogStatus};
+        let menu = GameState {
+            log: LogStatus::Active,
+            in_match: false,
+            ..Default::default()
+        };
+        let playing = GameState {
+            log: LogStatus::Active,
+            in_match: true,
+            ..Default::default()
+        };
+        let blind = GameState {
+            log: LogStatus::Missing,
+            ..Default::default()
+        };
+        assert!(may_show(false, &blind));
+        assert!(may_show(true, &menu));
+        assert!(!may_show(true, &playing));
+        assert!(!may_show(true, &blind));
+    }
 
     fn fixture() -> MatchData {
         let raw: Value =
