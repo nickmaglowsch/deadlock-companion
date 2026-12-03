@@ -3,6 +3,10 @@
 Companion **leve** de [Deadlock](https://store.steampowered.com/app/1422450/Deadlock/) para Windows, com dados do
 [deadlock-api.com](https://deadlock-api.com). Nativo (Tauri), sem Overwolf, e **nunca toca no processo do jogo**.
 
+**Site:** [nickmaglowsch.github.io/deadlock-companion](https://nickmaglowsch.github.io/deadlock-companion/) ·
+**Baixar para Windows:** [DeadlockCompanion-setup.exe](https://github.com/nickmaglowsch/deadlock-companion/releases/latest/download/DeadlockCompanion-setup.exe)
+(última versão publicada em [Releases](https://github.com/nickmaglowsch/deadlock-companion/releases))
+
 > Em desenvolvimento. O plano por fases está em [PLAN.md](PLAN.md).
 
 ## O que já faz (F1)
