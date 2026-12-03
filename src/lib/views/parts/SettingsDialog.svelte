@@ -4,6 +4,7 @@
   import { api, type Settings } from "$lib/api";
   import { LOCALES, t } from "$lib/i18n/index.svelte";
   import { official } from "$lib/theme/official.svelte";
+  import OverlaySettings from "$lib/overlay/OverlaySettings.svelte";
 
   let dialog = $state<HTMLDialogElement>();
   let draft = $state<Settings | null>(null);
@@ -12,7 +13,7 @@
   $effect(() => {
     if (!dialog) return;
     if (app.settingsOpen && !dialog.open) {
-      draft = app.settings ? { ...app.settings } : null;
+      draft = app.settings ? $state.snapshot(app.settings) : null;
       void api.version().then((v) => (version = v));
       dialog.showModal();
     } else if (!app.settingsOpen && dialog.open) dialog.close();
@@ -51,6 +52,7 @@
       </select>
     </label>
     <label class="check"><input type="checkbox" bind:checked={draft.checkUpdates} /> {t("settings.checkUpdates")}</label>
+    <OverlaySettings bind:enabled={draft.overlay.enabled} />
     <label>
       <span>{t("settings.theme")}</span>
       <select value={app.settings?.theme} onchange={(e) => {

@@ -3,9 +3,11 @@
 
 pub mod app;
 pub mod dapi;
+pub mod gamelog;
 pub mod i18n;
 pub mod main_window;
 pub mod meta;
+pub mod overlay;
 pub mod settings;
 pub mod steam;
 pub mod store;
@@ -248,6 +250,7 @@ pub fn run() {
             show_main(app.handle());
             tauri::async_runtime::spawn(app::worker(app.handle().clone()));
             tauri::async_runtime::spawn(update::watcher(app.handle().clone()));
+            tauri::async_runtime::spawn(gamelog::watcher(app.handle().clone()));
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -262,6 +265,9 @@ pub fn run() {
             meta::meta_tier_list,
             meta::meta_trends,
             meta::meta_matchups,
+            gamelog::get_game_state,
+            overlay::overlay_visible,
+            overlay::overlay_build,
             store::store_items,
             store::official_themes,
             store::store_theme,
@@ -289,12 +295,16 @@ pub fn run() {
     });
 }
 
-/// Diagnóstico pelo terminal, sem abrir janela (`cargo run -- --diag`).
+/// Diagnóstico pelo terminal, sem abrir janela (`cargo run -- --diag`, `--gamelog [console.log]`).
 /// Devolve `true` se tratou os argumentos (e o app não deve abrir).
 pub fn cli(args: &[String]) -> bool {
     match args.first().map(String::as_str) {
         Some("--diag") => {
             tauri::async_runtime::block_on(diag());
+            true
+        }
+        Some("--gamelog") => {
+            gamelog::cli(args.get(1).map(String::as_str));
             true
         }
         _ => false,

@@ -8,7 +8,7 @@ const css = readdirSync(join(dir, "assets")).filter((f) => f.endsWith(".css"));
 const walk = (d) => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(d, e.name)) : e.name.endsWith(".js") ? [readFileSync(join(d, e.name), "utf8")] : []));
 const js = walk(dir).join("") + readFileSync(join("build", "index.html"), "utf8");
 const lost = css.filter((f) => !js.includes(f));
-for (const window of ["Main"]) if (!css.some((f) => f.startsWith(window))) lost.push(`${window}.css`);
+for (const window of ["Main", "Overlay"]) if (!css.some((f) => f.startsWith(window))) lost.push(`${window}.css`);
 if (lost.length) {
   console.error(`CSS sem ligação no build: ${lost.join(", ")}`);
   process.exit(1);
