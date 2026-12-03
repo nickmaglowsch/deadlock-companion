@@ -120,7 +120,9 @@ impl Dapi {
         }
     }
 
-    async fn fetch(&self, path_and_query: &str) -> Result<Vec<u8>, Error> {
+    /// GET sem o cache em disco (mesmo ritmo e `Retry-After`): para quem guarda a própria cópia
+    /// reduzida (`postgame.rs`) ou precisa do dado de agora.
+    pub(crate) async fn fetch(&self, path_and_query: &str) -> Result<Vec<u8>, Error> {
         let mut last = self.last.lock().await;
         let url = format!("{BASE}{path_and_query}");
         let mut err = Error::Net("sem tentativa".into());

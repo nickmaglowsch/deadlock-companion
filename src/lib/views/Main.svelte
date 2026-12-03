@@ -9,6 +9,8 @@
   import Heroes from "./Heroes.svelte";
   import Matchups from "./Matchups.svelte";
   import Profile from "./Profile.svelte";
+  import Match from "./Match.svelte";
+  import { matchView, startMatch } from "$lib/match/state.svelte";
   import SettingsDialog from "./parts/SettingsDialog.svelte";
   import WindowControls from "./parts/WindowControls.svelte";
   import logo from "$lib/assets/logo.png";
@@ -17,11 +19,13 @@
     let un: (() => void) | undefined;
     let gone = false;
     const init = app.init().then((u) => (gone ? u() : (un = u)));
+    const stopMatch = startMatch();
     // A janela nasce escondida: aparece depois do primeiro desenho com os dados (ou do erro).
     init.catch(() => {}).then(() => requestAnimationFrame(() => setTimeout(() => void api.mainReady().catch(() => {}))));
     return () => {
       gone = true;
       un?.();
+      stopMatch();
     };
   });
 
@@ -45,7 +49,7 @@
     <button class="gear" onclick={() => (app.settingsOpen = true)} aria-label={t("settings.title")} title={t("settings.title")}>⚙</button>
   </header>
   <main>
-    {#if app.screen === "home"}<Home />{:else if app.screen === "matchups"}<Matchups />{:else if app.screen === "profile"}<Profile />{:else}<Heroes />{/if}
+    {#if app.screen === "home" && matchView.id != null}<Match />{:else if app.screen === "home"}<Home />{:else if app.screen === "matchups"}<Matchups />{:else if app.screen === "profile"}<Profile />{:else}<Heroes />{/if}
   </main>
   <footer class="credits muted">
     {t("app.dataFrom")}
