@@ -4,6 +4,7 @@ import { query } from "./env";
 import { mockMeta } from "./meta/mock";
 import { overlayMock } from "./overlay/mock";
 import { mockProfile } from "./profile/mock";
+import { mockMatch } from "./match/mock";
 
 const IMG = "https://assets-bucket.deadlock-api.com/assets-api-res/images";
 
@@ -82,6 +83,7 @@ export function mock(cmd: string, args: Record<string, unknown>): unknown {
   if (cmd.startsWith("meta_")) return mockMeta(cmd, args);
   if (cmd.startsWith("overlay_") || cmd === "get_game_state") return overlayMock(cmd, args);
   if (cmd.startsWith("get_profile")) return mockProfile(cmd);
+  if (cmd.startsWith("get_match") || cmd === "take_pending_match") return mockMatch(cmd, args);
   if (cmd.endsWith("_theme") || cmd.endsWith("_themes") || cmd === "official_themes") return mockThemes(cmd, args);
   if (cmd === "save_settings") return Object.assign(settings, (args as { settings: Settings }).settings);
   const fake: Record<string, unknown> = {

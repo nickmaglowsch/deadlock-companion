@@ -8,6 +8,7 @@ pub mod i18n;
 pub mod main_window;
 pub mod meta;
 pub mod overlay;
+pub mod postgame;
 pub mod profile;
 pub mod settings;
 pub mod steam;
@@ -252,6 +253,7 @@ pub fn run() {
             tauri::async_runtime::spawn(app::worker(app.handle().clone()));
             tauri::async_runtime::spawn(update::watcher(app.handle().clone()));
             tauri::async_runtime::spawn(gamelog::watcher(app.handle().clone()));
+            tauri::async_runtime::spawn(postgame::watcher(app.handle().clone()));
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -272,6 +274,10 @@ pub fn run() {
             profile::get_profile,
             profile::get_profile_heroes,
             profile::get_profile_vs_next,
+            postgame::get_match,
+            postgame::get_match_compare,
+            postgame::get_match_items,
+            postgame::take_pending_match,
             store::store_items,
             store::official_themes,
             store::store_theme,

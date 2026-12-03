@@ -3,6 +3,7 @@
   import { app, splitBadge } from "$lib/app.svelte";
   import { num, won, type MatchRow } from "$lib/api";
   import { i18n, t } from "$lib/i18n/index.svelte";
+  import { matchView } from "$lib/match/state.svelte";
 
   const rank = $derived.by(() => {
     const r = app.player?.rank;
@@ -58,7 +59,7 @@
     {/if}
     {#each matches as m (m.match_id)}
       {@const hero = app.heroById.get(m.hero_id)}
-      <div class="row" class:win={won(m)} class:loss={!won(m)}>
+      <button type="button" class="row" class:win={won(m)} class:loss={!won(m)} onclick={() => matchView.open(m.match_id)} title={t("match.open")}>
         {#if hero?.icon}<img src={hero.icon} alt="" />{:else}<span class="ph"></span>{/if}
         <span class="hero">{hero?.name ?? `#${m.hero_id}`}</span>
         <span class="result">{won(m) ? t("home.win") : t("home.loss")}</span>
@@ -66,7 +67,7 @@
         <span class="muted">{num(m.net_worth)} {t("home.souls")}</span>
         <span class="muted">{minutes(m.match_duration_s)}</span>
         <span class="muted when">{when(m.start_time)}</span>
-      </div>
+      </button>
     {/each}
   </section>
 {/if}
@@ -81,6 +82,8 @@
   .refresh { margin-inline-start: 8px; }
   .list { display: grid; gap: 4px; }
   .row { display: grid; grid-template-columns: 28px 1.4fr 0.8fr 0.9fr 1fr 0.6fr 1.2fr; align-items: center; gap: 10px; padding: 4px 6px; border-radius: var(--r-sm); border-inline-start: 3px solid transparent; }
+  button.row { width: 100%; text-align: start; color: inherit; background: none; border: none; border-inline-start: 3px solid transparent; }
+  button.row:hover { background: var(--panel-2); }
   .row.win { border-inline-start-color: var(--good); }
   .row.loss { border-inline-start-color: var(--bad); }
   .row img, .ph { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; background: var(--panel-2); }
