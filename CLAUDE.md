@@ -34,6 +34,16 @@ i18n, atualizador e CI vieram de lá. O plano por fases está em [PLAN.md](PLAN.
   num distintivo art déco. **Nunca** usar logo, arte ou fontes da Valve; inspiração, não cópia.
 - CI exige `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`, `npm run check` e `npm run build`.
 
+## Como adicionar um recurso (vários PRs em paralelo)
+- Backend: um módulo próprio (`src-tauri/src/<recurso>.rs`); chamadas novas ao deadlock-api num `impl Dapi` dentro
+  desse módulo (ou em `dapi/<recurso>.rs`), usando `Dapi::get` + `dapi::query` (cache e ritmo já resolvidos). Em
+  `lib.rs`, só o `pub mod` e os comandos no `generate_handler!`.
+- Janela: tipos e chamadas em `src/lib/<recurso>/api.ts` (com `call`/`on` exportados de `$lib/api`), telas em
+  `src/lib/views/<Tela>.svelte`; dados de exemplo para o navegador num `src/lib/<recurso>/mock.ts`, ligado no
+  `mock()` de `src/lib/mock.ts` por um `if (cmd …)` no começo.
+- Traduções com prefixo próprio (`builds.*`, `match.*`…), nos 22 arquivos.
+- PR por recurso, a partir da `main`; o CI (`ci.yml`) tem que passar.
+
 ## Fatos verificados (2026-12-03)
 - `GET /v1/assets/heroes?language=brazilian&only_active=true`: 44 heróis; imagens em `assets-bucket.deadlock-api.com`
   (`images.icon_image_small_webp`, `icon_hero_card_webp`).

@@ -73,13 +73,14 @@ export interface UpdateProgress { downloaded: number; total: number | null }
 /** Um tema da loja (`store.rs`). */
 export interface StoreItem { id: string; name: string; author: string; description: string; colors: string[]; css: boolean; file: string; hash: string; image: string; added: string; updated: string }
 
-async function call<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
+/** Comando do backend (no navegador, o mock). Exportado para os módulos de cada recurso. */
+export async function call<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
   if (!mocked) return invoke<T>(cmd, args);
   return (await import("./mock")).mock(cmd, args ?? {}) as T;
 }
 
 /** Evento do backend (no navegador, com o mock, nunca chega). */
-function on<T>(event: string, cb: (payload: T) => void): Promise<UnlistenFn> {
+export function on<T>(event: string, cb: (payload: T) => void): Promise<UnlistenFn> {
   return mocked ? Promise.resolve(() => {}) : listen<T>(event, (e) => cb(e.payload));
 }
 
