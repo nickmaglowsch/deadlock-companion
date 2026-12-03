@@ -1,16 +1,13 @@
-// Temas do próprio app: o principal (`hextec`) e o Voltagem. Não moram aqui: vêm do repositório
-// `lobby-companion-themes`, onde só os code owners mudam os dois (`.github/CODEOWNERS` + `gate.mjs`).
-// O build embute a cópia publicada na loja (`scripts/official-themes.mjs` → `./official/`, fora do
-// git) para a primeira abertura sem internet; com o app aberto, o backend (`store.rs`) baixa a versão
-// nova ao abrir e a cada 6 h, e a baixada vence a embutida. Sem nenhuma das duas, fica a base do schema.
+// Temas do próprio app: moram neste repositório, em `./builtin/` (embutidos no build). O primeiro de
+// `OFFICIAL` é o principal (o padrão). Sem o arquivo, fica a base do schema.
 import { api } from "$lib/api";
 import { DEFAULT, normalize, type Theme } from "./schema";
 
-/** Mesma lista do `store.rs` e do `scripts/official-themes.mjs`; o primeiro é o principal. */
-export const OFFICIAL: readonly string[] = ["hextec", "voltagem"];
+/** O primeiro é o principal. */
+export const OFFICIAL: readonly string[] = ["noir"];
 export const MAIN = OFFICIAL[0];
 
-const files = import.meta.glob<unknown>("./official/*.json", { import: "default", eager: true });
+const files = import.meta.glob<unknown>("./builtin/*.json", { import: "default", eager: true });
 
 /** Só temas válidos com um dos ids oficiais, na ordem da lista. */
 function pick(raw: unknown[]): Theme[] {

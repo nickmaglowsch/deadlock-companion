@@ -23,7 +23,7 @@ const heroStats: HeroStat[] = heroes.map((h, i) => {
 });
 
 const settings: Settings = {
-  rankTier: 6, days: 14, postGame: true, checkUpdates: true, language: "", clientLocale: "pt_BR", theme: "hextec", themeSize: null,
+  rankTier: 6, days: 14, postGame: true, checkUpdates: true, language: "", clientLocale: "pt_BR", theme: "noir", themeSize: null,
 };
 
 const status = (): Status => ({
@@ -63,7 +63,7 @@ function mockThemes(cmd: string, args: Record<string, unknown>): unknown {
   const all = read();
   const id = args.id as string;
   if (cmd === "active_theme") {
-    const chosen = query.get("tema") ?? (all["@active"] as string | undefined) ?? "hextec";
+    const chosen = query.get("tema") ?? (all["@active"] as string | undefined) ?? "noir";
     return { id: chosen, theme: all[chosen] ?? null };
   }
   if (cmd === "official_themes") return [];

@@ -160,8 +160,8 @@ As builds ficam no Game Coordinator, com uma cópia local em
 - Saíram: LCU, lolalytics, OP.GG, Desordem, runas e todos os recursos do LoL, além do overlay, do estúdio de temas, da skill de temas e do site.
 - Entraram: `steam.rs` (conta, jogo aberto, idioma e pasta pelo registro), `dapi.rs` (cache, ritmo, `Retry-After`) e as telas Início e Heróis.
 - Pendências:
-  - Os temas oficiais ainda são os do LoL (Hextec e Voltagem). Falta um tema Deadlock.
-  - A loja de temas aponta para o `lobby-companion-themes`.
+  - ~~Os temas oficiais ainda são os do LoL.~~ Resolvido: o tema padrão **Noir** está embutido no repo e o ícone é novo.
+  - A loja de temas (temas da comunidade) ainda aponta para o `lobby-companion-themes`. Não aparece na janela enquanto o estúdio não volta.
   - O estúdio e o overlay voltam na F5.
   - O atualizador reaproveita a chave pública do lobby-companion: o segredo de assinatura tem de ir para o repo novo.
   - O SignPath precisa de um projeto novo.

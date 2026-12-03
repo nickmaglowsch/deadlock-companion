@@ -95,7 +95,7 @@ mod tests {
         assert_eq!(s.rank_tier, 9);
         assert_eq!(s.days, 14);
         assert!(s.check_updates && s.post_game);
-        assert_eq!((s.theme.as_str(), s.theme_size), ("hextec", None));
+        assert_eq!((s.theme.as_str(), s.theme_size), ("noir", None));
         assert_eq!(s.language, "");
     }
 

@@ -54,8 +54,9 @@
 <WindowControls />
 
 <style>
-  .top { display: flex; align-items: center; gap: 12px; height: 44px; padding: 0 140px 0 12px; border-bottom: 1px solid var(--line); background: var(--panel-2); }
-  .logo { width: 24px; height: 24px; }
+  .top { display: flex; align-items: center; gap: 12px; height: 44px; padding: 0 140px 0 12px; border-bottom: 1px solid var(--line); background: var(--topbar-bg, var(--panel)); background-image: var(--topbar-image); }
+  .logo { width: var(--logo-size, 24px); height: var(--logo-size, 24px); }
+  .lc-seg > button { text-transform: uppercase; letter-spacing: 0.08em; }
   .status { display: inline-flex; align-items: center; gap: 6px; margin-inline-start: auto; font-size: var(--t-xs); color: var(--muted); }
   .status i { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
   .status.ready i { background: var(--good); }

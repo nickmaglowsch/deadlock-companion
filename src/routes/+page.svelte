@@ -51,6 +51,8 @@
     letter-spacing: normal; word-spacing: normal; text-indent: 0; text-transform: none; font-feature-settings: normal; font-variation-settings: normal;
   }
   :global(:root[dir="rtl"] [data-lc-safe]) { direction: rtl; }
+  /* Títulos (`type.head*` do tema). */
+  :global(h1), :global(h2), :global(h3), :global(.lc-head) { font-family: var(--font-head, inherit); font-weight: var(--h-weight, 700); text-transform: var(--h-case, none); letter-spacing: var(--h-space, 0); color: var(--h-color, var(--gold)); }
   :global(.muted) { color: var(--muted); }
   :global(.up) { color: var(--good); }
   :global(.down) { color: var(--bad); }

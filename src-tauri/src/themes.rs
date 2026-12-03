@@ -11,7 +11,7 @@ use std::sync::Arc;
 use tauri::{AppHandle, Emitter, Manager, State};
 
 /// Tema padrão (o visual de sempre).
-pub const DEFAULT: &str = "hextec";
+pub const DEFAULT: &str = "noir";
 /// Mesmo limite do `MAX_BYTES` da janela.
 const MAX_BYTES: u64 = 3_000_000;
 /// Temas lidos da pasta, no máximo.

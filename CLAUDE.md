@@ -26,6 +26,12 @@ i18n, atualizador e CI vieram de lá. O plano por fases está em [PLAN.md](PLAN.
 - **Traduções:** toda chave da janela existe nos 22 arquivos de `src/lib/i18n/locales/` (o teste
   `window_translations_are_complete` confere chaves e `{params}`); as do backend em `src-tauri/locales/`.
   Nomes de heróis e itens vêm do jogo, pelo deadlock-api (`?language=`, `steam::assets_language`).
+- **Visual:** o tema padrão **Noir** mora no repo (`src/lib/theme/builtin/noir.json`, embutido no build; a lista
+  `OFFICIAL` de `official.svelte.ts`, o `themes::DEFAULT` e o `DEFAULT` do schema usam o id `noir`). Cores tiradas do CSS
+  do próprio jogo (Panorama, `citadel_base_styles.css`: `#10130D`, creme `#FFEFD7`, almas `#70F8C1`, verde `#5FE69E`) e
+  fontes OFL embutidas (Gloock nos títulos, Jost no texto). O ícone (`app-icon.svg` → `npx tauri icon app-icon.svg`, depois
+  copiar `128x128.png` para `src/lib/assets/logo.png` e `64x64.png` para `static/favicon.png`) é original: fechadura
+  num distintivo art déco. **Nunca** usar logo, arte ou fontes da Valve; inspiração, não cópia.
 - CI exige `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`, `npm run check` e `npm run build`.
 
 ## Fatos verificados (2026-12-03)
