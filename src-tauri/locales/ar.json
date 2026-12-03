@@ -1,0 +1,16 @@
+{
+  "tray.open": "فتح",
+  "tray.quit": "خروج",
+  "tray.update": "التحديث إلى v{version}…",
+  "tray.tipUpdate": "Deadlock Companion: الإصدار v{version} متاح",
+  "update.checkFailed": "تعذّر الوصول إلى GitHub: {error}",
+  "update.none": "لا يوجد تحديث",
+  "update.failed": "فشل التحديث: {error}",
+  "tray.themeReset": "العودة إلى السمة الافتراضية",
+  "themes.badId": "اسم سمة غير صالح.",
+  "themes.tooBig": "السمة كبيرة جدًا.",
+  "store.offline": "تعذر الوصول إلى متجر السمات ({error}).",
+  "store.bad": "أرسل متجر السمات شيئًا غير متوقع.",
+  "fmt.decimal": ".",
+  "fmt.percent": "{n}%"
+}

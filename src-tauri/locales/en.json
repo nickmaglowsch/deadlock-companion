@@ -1,0 +1,16 @@
+{
+  "tray.open": "Open",
+  "tray.themeReset": "Back to the default theme",
+  "themes.badId": "Invalid theme name.",
+  "themes.tooBig": "The theme is too large.",
+  "tray.quit": "Quit",
+  "tray.update": "Update to v{version}…",
+  "tray.tipUpdate": "Deadlock Companion: v{version} available",
+  "update.checkFailed": "couldn't reach GitHub: {error}",
+  "update.none": "no update found",
+  "update.failed": "the update failed: {error}",
+  "store.offline": "Could not reach the theme store ({error}).",
+  "store.bad": "The theme store sent something unexpected.",
+  "fmt.decimal": ".",
+  "fmt.percent": "{n}%"
+}

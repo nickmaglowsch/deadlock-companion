@@ -1,0 +1,16 @@
+{
+  "tray.open": "開啟",
+  "tray.quit": "結束",
+  "tray.update": "更新到 v{version}…",
+  "tray.tipUpdate": "Deadlock Companion: 有新版本 v{version}",
+  "update.checkFailed": "無法連線到 GitHub: {error}",
+  "update.none": "沒有可用的更新",
+  "update.failed": "更新失敗: {error}",
+  "tray.themeReset": "還原預設主題",
+  "themes.badId": "主題名稱無效。",
+  "themes.tooBig": "主題太大。",
+  "store.offline": "無法連線到主題商店（{error}）。",
+  "store.bad": "主題商店傳回了非預期的內容。",
+  "fmt.decimal": ".",
+  "fmt.percent": "{n}%"
+}

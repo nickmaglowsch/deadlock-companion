@@ -1,0 +1,16 @@
+{
+  "tray.open": "Άνοιγμα",
+  "tray.quit": "Έξοδος",
+  "tray.update": "Ενημέρωση σε v{version}…",
+  "tray.tipUpdate": "Deadlock Companion: διαθέσιμη η v{version}",
+  "update.checkFailed": "δεν ήταν δυνατή η σύνδεση με το GitHub: {error}",
+  "update.none": "δεν βρέθηκε ενημέρωση",
+  "update.failed": "η ενημέρωση απέτυχε: {error}",
+  "tray.themeReset": "Επιστροφή στο προεπιλεγμένο θέμα",
+  "themes.badId": "Μη έγκυρο όνομα θέματος.",
+  "themes.tooBig": "Το θέμα είναι πολύ μεγάλο.",
+  "store.offline": "Δεν ήταν δυνατή η σύνδεση με το κατάστημα θεμάτων ({error}).",
+  "store.bad": "Το κατάστημα θεμάτων έστειλε κάτι απροσδόκητο.",
+  "fmt.decimal": ",",
+  "fmt.percent": "{n}%"
+}

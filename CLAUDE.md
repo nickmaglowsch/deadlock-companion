@@ -1,0 +1,54 @@
+# deadlock-companion — instruções permanentes
+
+Responda **sempre em português**.
+
+## Propósito
+App de desktop **leve** (Tauri 2 + Rust + SvelteKit 5/TS) para o **Deadlock** (Valve, appid 1422450): builds com
+win rate por item, estatísticas de heróis, perfil e pós-partida, com dados do [deadlock-api.com](https://api.deadlock-api.com/docs).
+É um fork de ideias do [lobby-companion](https://github.com/nickmaglowsch/lobby-companion) (LoL): bandeja, temas,
+i18n, atualizador e CI vieram de lá. O plano por fases está em [PLAN.md](PLAN.md).
+
+## Regras (obrigatórias)
+- **Nunca agir pelo jogador.** Nada no processo do jogo: não lê nem escreve memória, não injeta, não desenha dentro
+  do jogo, não mexe no `gameinfo.gi`. Não loga na Steam do usuário nem manda mensagem ao Game Coordinator.
+- **Escritas permitidas:** os arquivos do próprio app (configuração e cache) e, a partir da F2, o **clipboard**, só no
+  clique (código de build `KLUv…` para "Colar build" no jogo). Gravar `cached_hero_builds.kv3` (nível 2 do PLAN.md) só
+  com pedido explícito, desligado por padrão, com o jogo fechado e backup antes. Ampliar esta lista exige pedido explícito.
+- **Steam:** só leitura do registro (`HKCU\Software\Valve\Steam`: `SteamPath`, `ActiveProcess\ActiveUser`,
+  `Apps\1422450\Running`, `Language`) e de `config/loginusers.vdf` / `steamapps/libraryfolders.vdf` (`steam.rs`).
+- **deadlock-api** (`dapi.rs`): cache em disco por URL (assets 24 h, estatística 3 h, jogador 10 min), uma requisição por
+  vez com folga, `429`/`503` respeitam `Retry-After`, faixas de tempo arredondadas ao dia. **Nunca** `force_refetch`;
+  **nunca** buscar build por id inventado (10 erros/h = 24 h de bloqueio de GC). Jogador protegido (opt-out) = 403 = `None`,
+  sem quebrar a tela. Só vai o que a consulta precisa: herói, filtros e o account id do próprio jogador.
+- **Elo nas estatísticas** é a **média do lobby** (`average_badge` 0–116: dezena = tier 0–11, unidade = divisão). Dizer isso
+  na interface sempre que houver filtro de elo.
+- **Privacidade:** nenhum nome de outro jogador é salvo. Créditos ao deadlock-api.com e "não afiliado à Valve" no rodapé.
+- **Traduções:** toda chave da janela existe nos 22 arquivos de `src/lib/i18n/locales/` (o teste
+  `window_translations_are_complete` confere chaves e `{params}`); as do backend em `src-tauri/locales/`.
+  Nomes de heróis e itens vêm do jogo, pelo deadlock-api (`?language=`, `steam::assets_language`).
+- CI exige `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`, `npm run check` e `npm run build`.
+
+## Fatos verificados (2026-12-03)
+- `GET /v1/assets/heroes?language=brazilian&only_active=true`: 44 heróis; imagens em `assets-bucket.deadlock-api.com`
+  (`images.icon_image_small_webp`, `icon_hero_card_webp`).
+- `GET /v1/analytics/hero-stats?min_unix_timestamp=&min_average_badge=&max_average_badge=`: uma linha por herói
+  (`hero_id, wins, losses, matches, total_kills, total_deaths, total_assists, total_net_worth…`). Cada partida soma
+  12 linhas (6 por time), então escolha = 12 × matches / Σmatches.
+- `GET /v1/players/{id}/rank` → `{badge, rank, subrank, last_match}` (badge 0 = sem ranqueada recente).
+- `GET /v1/players/{id}/match-history` → `match_id, hero_id, start_time, match_duration_s, match_result` (time vencedor),
+  `player_team, player_kills/deaths/assists, net_worth, last_hits…`. Vitória = `match_result == player_team`.
+- `GET /v1/assets/ranks` → tiers 0–11 (Obscurus … Eternus) com `name`, `color`, `images`.
+
+## Ambiente deste PC
+- Rust via rustup, VS Build Tools 2022 (C++), Node 24.
+
+## Comandos
+```bash
+npm run tauri dev            # app
+npm run dev                  # só a UI no navegador, com dados de src/lib/mock.ts
+                             # ?lang=ja_JP outro idioma · ?semconta=1 sem conta da Steam · ?jogo=1 Deadlock aberto
+                             # ?janela=1 mostra os botões da janela · ?tema=voltagem outro tema
+npm run check && npm run build
+cd src-tauri && cargo test && cargo clippy --all-targets -- -D warnings
+cargo run -- --diag          # Steam (conta, jogo aberto, idioma, pasta), heróis, estatística e o seu elo/histórico
+```

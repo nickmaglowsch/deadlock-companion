@@ -1,0 +1,53 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Deadlock Companion",
+  "mainBinaryName": "deadlock-companion",
+  "version": "0.1.0",
+  "identifier": "dev.nickmaglowsch.deadlockcompanion",
+  "build": {
+    "beforeDevCommand": "npm run dev",
+    "devUrl": "http://localhost:1420",
+    "beforeBuildCommand": "npm run build",
+    "frontendDist": "../build"
+  },
+  "app": {
+    "windows": [],
+    "security": {
+      "csp": "default-src 'self'; img-src 'self' data: https://assets-bucket.deadlock-api.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; frame-src 'self'; connect-src ipc: http://ipc.localhost"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis", "msi"],
+    "publisher": "nickmaglowsch",
+    "copyright": "Copyright (c) 2026 nickmaglowsch. MIT License.",
+    "shortDescription": "Builds com win rate por item, estatísticas e perfil para o Deadlock, com dados do deadlock-api.com",
+    "homepage": "https://github.com/nickmaglowsch/deadlock-companion",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser"
+      },
+      "wix": {
+        "language": "pt-BR"
+      }
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDMwMkYzQkYzOThGNzA5MzAKUldRd0NmZVk4enN2TUpJcmY5dmoxT0xRa1R4aElzeVp2aXdNTG9GUUgzTTNrOEROZWh3VzBjTGwK",
+      "endpoints": [
+        "https://github.com/nickmaglowsch/deadlock-companion/releases/latest/download/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
+      }
+    }
+  }
+}

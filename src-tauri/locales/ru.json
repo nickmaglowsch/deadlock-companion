@@ -1,0 +1,16 @@
+{
+  "tray.open": "Открыть",
+  "tray.quit": "Выход",
+  "tray.update": "Обновить до v{version}…",
+  "tray.tipUpdate": "Deadlock Companion: доступна v{version}",
+  "update.checkFailed": "не удалось связаться с GitHub: {error}",
+  "update.none": "обновлений нет",
+  "update.failed": "обновление не удалось: {error}",
+  "tray.themeReset": "Вернуть тему по умолчанию",
+  "themes.badId": "Недопустимое название темы.",
+  "themes.tooBig": "Тема слишком большая.",
+  "store.offline": "Не удалось открыть магазин тем ({error}).",
+  "store.bad": "Магазин тем прислал что-то неожиданное.",
+  "fmt.decimal": ",",
+  "fmt.percent": "{n} %"
+}

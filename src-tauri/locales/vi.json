@@ -1,0 +1,16 @@
+{
+  "tray.open": "Mở",
+  "tray.quit": "Thoát",
+  "tray.update": "Cập nhật lên v{version}…",
+  "tray.tipUpdate": "Deadlock Companion: đã có v{version}",
+  "update.checkFailed": "không kết nối được GitHub: {error}",
+  "update.none": "không có bản cập nhật",
+  "update.failed": "cập nhật thất bại: {error}",
+  "tray.themeReset": "Về giao diện mặc định",
+  "themes.badId": "Tên giao diện không hợp lệ.",
+  "themes.tooBig": "Giao diện quá lớn.",
+  "store.offline": "Không truy cập được cửa hàng giao diện ({error}).",
+  "store.bad": "Cửa hàng giao diện trả về dữ liệu không mong đợi.",
+  "fmt.decimal": ",",
+  "fmt.percent": "{n}%"
+}

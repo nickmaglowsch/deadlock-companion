@@ -1,0 +1,16 @@
+{
+  "tray.open": "開く",
+  "tray.quit": "終了",
+  "tray.update": "v{version}に更新…",
+  "tray.tipUpdate": "Deadlock Companion: v{version}があります",
+  "update.checkFailed": "GitHubに接続できませんでした: {error}",
+  "update.none": "更新はありません",
+  "update.failed": "更新に失敗しました: {error}",
+  "tray.themeReset": "既定のテーマに戻す",
+  "themes.badId": "テーマ名が無効です。",
+  "themes.tooBig": "テーマが大きすぎます。",
+  "store.offline": "テーマストアに接続できませんでした（{error}）。",
+  "store.bad": "テーマストアから予期しない応答がありました。",
+  "fmt.decimal": ".",
+  "fmt.percent": "{n}%"
+}

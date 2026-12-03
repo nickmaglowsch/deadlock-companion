@@ -1,0 +1,51 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+# Push novo num PR cancela o CI antigo dele; na main cada commit roda até o fim.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# Sem informação de debug: compila e linka mais rápido no Windows. A falha de um teste continua
+# dizendo arquivo e linha (vêm do panic, não do debuginfo). Mesmo env do job de testes do
+# release.yml, para os dois usarem o mesmo cache do rust-cache (a chave inclui as CARGO_*).
+env:
+  CARGO_PROFILE_DEV_DEBUG: "0"
+  CARGO_PROFILE_TEST_DEBUG: "0"
+
+jobs:
+  test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      # O runner do Windows já vem com o Rust estável (rustup); instalar de novo levava ~20 s.
+      - name: Rust do runner
+        run: |
+          rustup component add clippy rustfmt
+          rustc -V
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - run: npm ci
+      - run: npm run check
+      - run: npm run build
+      - name: cargo fmt
+        working-directory: src-tauri
+        run: cargo fmt --check
+      - name: cargo clippy
+        working-directory: src-tauri
+        run: cargo clippy --all-targets -- -D warnings
+      - name: cargo test
+        working-directory: src-tauri
+        run: cargo test

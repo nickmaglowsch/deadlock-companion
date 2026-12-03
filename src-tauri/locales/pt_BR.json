@@ -1,0 +1,16 @@
+{
+  "tray.open": "Abrir",
+  "tray.quit": "Sair",
+  "tray.update": "Atualizar para a v{version}…",
+  "tray.tipUpdate": "Deadlock Companion: v{version} disponível",
+  "update.checkFailed": "não deu para consultar o GitHub: {error}",
+  "update.none": "nenhuma atualização encontrada",
+  "update.failed": "a atualização falhou: {error}",
+  "tray.themeReset": "Voltar ao tema padrão",
+  "themes.badId": "Nome de tema inválido.",
+  "themes.tooBig": "O tema é grande demais.",
+  "store.offline": "Não deu para acessar a loja de temas ({error}).",
+  "store.bad": "A loja de temas mandou algo inesperado.",
+  "fmt.decimal": ",",
+  "fmt.percent": "{n}%"
+}

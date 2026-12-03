@@ -1,0 +1,42 @@
+[package]
+name = "deadlock-companion"
+version = "0.1.0"
+description = "Companion leve de Deadlock: builds com win rate por item, estatísticas e perfil, com dados do deadlock-api.com"
+authors = ["nickmaglowsch"]
+license = "MIT"
+edition = "2024"
+
+[lib]
+# The `_lib` suffix is necessary to avoid a name clash with the bin on Windows
+# (https://github.com/rust-lang/cargo/issues/8519)
+name = "deadlock_companion_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["tray-icon"] }
+tauri-plugin-opener = "2"
+serde = { version = "1", features = ["derive", "rc"] }
+serde_json = "1"
+sys-locale = "0.3"
+base64 = "0.22"
+tokio = { version = "1", features = ["fs", "rt", "sync", "time"] }
+# native-tls = SChannel no Windows: sem dependência C extra.
+reqwest = { version = "0.13", default-features = false, features = ["json", "native-tls", "gzip"] }
+tauri-plugin-updater = { version = "2", default-features = false, features = ["native-tls"] }
+
+# Steam: caminho, conta ativa e jogo aberto pelo registro do Windows (só leitura).
+[target.'cfg(windows)'.dependencies]
+winreg = "0.55"
+# Dica de memória baixa para o WebView2 da janela escondida na bandeja (`main_window.rs`); a mesma do Tauri.
+webview2-com = "0.39"
+windows = "0.62"
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+panic = "abort"
+strip = true

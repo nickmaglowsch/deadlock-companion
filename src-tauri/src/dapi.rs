@@ -1,0 +1,398 @@
+//! Cliente do deadlock-api (<https://api.deadlock-api.com>, MIT, sem chave, CORS aberto).
+//!
+//! Regras (ver CLAUDE.md):
+//! - cache em disco por URL, com validade por tipo (assets 24 h, estatística 3 h, jogador 10 min);
+//!   as faixas de tempo vão arredondadas ao dia, para acertar o cache deles (Cloudflare, 1 h) também;
+//! - uma requisição por vez, com folga entre elas (`MIN_GAP`); `429`/`503` respeitam `Retry-After`;
+//! - **nunca** `force_refetch` e nunca build por id inventado (dez erros numa hora = 24 h de bloqueio);
+//! - só vai o que a consulta precisa: herói, filtros e o account id do próprio jogador.
+//!   Jogador protegido (opt-out em deadlock-api.com/data-privacy) responde 403: vira `None`.
+
+use serde::Serialize;
+use serde::de::DeserializeOwned;
+use serde_json::Value;
+use std::collections::hash_map::DefaultHasher;
+use std::hash::{Hash, Hasher};
+use std::path::PathBuf;
+use std::time::{Duration, Instant, SystemTime};
+use tokio::sync::Mutex;
+
+pub const BASE: &str = "https://api.deadlock-api.com";
+pub const USER_AGENT: &str = concat!(
+    "deadlock-companion/",
+    env!("CARGO_PKG_VERSION"),
+    " (+https://github.com/nickmaglowsch/deadlock-companion)"
+);
+
+/// Folga mínima entre duas requisições (o limite deles é bem maior; isto é educação).
+const MIN_GAP: Duration = Duration::from_millis(250);
+/// Tentativas em `429`/`503`/erro de rede.
+const TRIES: u32 = 3;
+/// Resposta maior que isto é recusada (nenhuma consulta do app chega perto).
+const MAX_BODY: usize = 16 * 1024 * 1024;
+
+/// Validade do cache por tipo de dado.
+#[derive(Clone, Copy)]
+pub enum Ttl {
+    /// Heróis, itens, elos: mudam com patch.
+    Assets,
+    /// Estatística agregada (WR por herói, por item…).
+    Stats,
+    /// Elo e histórico do jogador.
+    Player,
+}
+
+impl Ttl {
+    fn duration(self) -> Duration {
+        match self {
+            Ttl::Assets => Duration::from_secs(24 * 3600),
+            Ttl::Stats => Duration::from_secs(3 * 3600),
+            Ttl::Player => Duration::from_secs(10 * 60),
+        }
+    }
+}
+
+pub struct Dapi {
+    http: reqwest::Client,
+    cache_dir: PathBuf,
+    /// Hora da última requisição (uma por vez: a trava também serializa).
+    last: Mutex<Option<Instant>>,
+}
+
+#[derive(Debug)]
+pub enum Error {
+    /// 403/404: jogador protegido ou inexistente, build que não existe.
+    NotFound,
+    Http(u16),
+    Net(String),
+    Parse(String),
+}
+
+impl std::fmt::Display for Error {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Error::NotFound => write!(f, "não encontrado"),
+            Error::Http(s) => write!(f, "HTTP {s}"),
+            Error::Net(e) => write!(f, "rede: {e}"),
+            Error::Parse(e) => write!(f, "resposta inválida: {e}"),
+        }
+    }
+}
+
+impl Dapi {
+    pub fn new(cache_dir: PathBuf) -> Self {
+        let http = reqwest::Client::builder()
+            .user_agent(USER_AGENT)
+            .timeout(Duration::from_secs(20))
+            .gzip(true)
+            .build()
+            .expect("cliente HTTP");
+        Self {
+            http,
+            cache_dir,
+            last: Mutex::new(None),
+        }
+    }
+
+    /// GET em `BASE + path_and_query`, com cache. `path_and_query` já vem montado por [`query`].
+    pub async fn get<T: DeserializeOwned>(
+        &self,
+        path_and_query: &str,
+        ttl: Ttl,
+    ) -> Result<T, Error> {
+        let bytes = self.get_bytes(path_and_query, ttl).await?;
+        serde_json::from_slice(&bytes).map_err(|e| Error::Parse(e.to_string()))
+    }
+
+    async fn get_bytes(&self, path_and_query: &str, ttl: Ttl) -> Result<Vec<u8>, Error> {
+        let file = self.cache_file(path_and_query);
+        if let Some(bytes) = read_fresh(&file, ttl.duration()) {
+            return Ok(bytes);
+        }
+        match self.fetch(path_and_query).await {
+            Ok(bytes) => {
+                let _ = crate::util::write_atomic(&file, &bytes);
+                Ok(bytes)
+            }
+            // Sem rede ou API fora: a cópia vencida ainda serve.
+            Err(e @ (Error::Net(_) | Error::Http(_))) => std::fs::read(&file).map_err(|_| e),
+            Err(e) => Err(e),
+        }
+    }
+
+    async fn fetch(&self, path_and_query: &str) -> Result<Vec<u8>, Error> {
+        let mut last = self.last.lock().await;
+        let url = format!("{BASE}{path_and_query}");
+        let mut err = Error::Net("sem tentativa".into());
+        for attempt in 0..TRIES {
+            if let Some(t) = *last {
+                let wait = MIN_GAP.saturating_sub(t.elapsed());
+                if !wait.is_zero() {
+                    tokio::time::sleep(wait).await;
+                }
+            }
+            *last = Some(Instant::now());
+            let resp = match self.http.get(&url).send().await {
+                Ok(r) => r,
+                Err(e) => {
+                    err = Error::Net(e.to_string());
+                    tokio::time::sleep(Duration::from_secs(1 << attempt)).await;
+                    continue;
+                }
+            };
+            let status = resp.status().as_u16();
+            match status {
+                200 => {
+                    let bytes = resp.bytes().await.map_err(|e| Error::Net(e.to_string()))?;
+                    if bytes.len() > MAX_BODY {
+                        return Err(Error::Parse("resposta grande demais".into()));
+                    }
+                    return Ok(bytes.to_vec());
+                }
+                403 | 404 => return Err(Error::NotFound),
+                429 | 503 => {
+                    let after = resp
+                        .headers()
+                        .get("retry-after")
+                        .and_then(|v| v.to_str().ok())
+                        .and_then(|v| v.parse::<u64>().ok())
+                        .unwrap_or(2)
+                        .min(30);
+                    err = Error::Http(status);
+                    tokio::time::sleep(Duration::from_secs(after)).await;
+                }
+                _ => return Err(Error::Http(status)),
+            }
+        }
+        Err(err)
+    }
+
+    fn cache_file(&self, path_and_query: &str) -> PathBuf {
+        let mut h = DefaultHasher::new();
+        path_and_query.hash(&mut h);
+        self.cache_dir.join(format!("{:016x}.json", h.finish()))
+    }
+
+    // ---- Assets ----
+
+    /// Heróis jogáveis, com o nome no idioma pedido (`steam::assets_language`).
+    pub async fn heroes(&self, language: &str) -> Result<Vec<Hero>, Error> {
+        let raw: Vec<Value> = self
+            .get(
+                &query(
+                    "/v1/assets/heroes",
+                    &[("language", language), ("only_active", "true")],
+                ),
+                Ttl::Assets,
+            )
+            .await?;
+        let mut heroes: Vec<Hero> = raw.iter().filter_map(Hero::from_asset).collect();
+        heroes.sort_by_key(|h| h.name.to_lowercase());
+        Ok(heroes)
+    }
+
+    /// Elos (tiers 0–11) com nome, cor e imagem.
+    pub async fn ranks(&self, language: &str) -> Result<Value, Error> {
+        self.get(
+            &query("/v1/assets/ranks", &[("language", language)]),
+            Ttl::Assets,
+        )
+        .await
+    }
+
+    // ---- Estatística ----
+
+    /// WR, partidas e médias de cada herói nos últimos `days` dias, na faixa de elo (média do lobby).
+    pub async fn hero_stats(&self, badge: Badge, days: u32) -> Result<Vec<HeroStat>, Error> {
+        let since = day_floor_ago(days).to_string();
+        let (min, max) = (badge.min.to_string(), badge.max.to_string());
+        self.get(
+            &query(
+                "/v1/analytics/hero-stats",
+                &[
+                    ("min_unix_timestamp", &since),
+                    ("min_average_badge", &min),
+                    ("max_average_badge", &max),
+                ],
+            ),
+            Ttl::Stats,
+        )
+        .await
+    }
+
+    // ---- Jogador ----
+
+    /// Elo atual (da última ranqueada). `None` para jogador protegido ou sem ranqueada.
+    pub async fn player_rank(&self, account_id: u32) -> Result<Option<Value>, Error> {
+        match self
+            .get(&format!("/v1/players/{account_id}/rank"), Ttl::Player)
+            .await
+        {
+            Ok(v) => Ok(Some(v)),
+            Err(Error::NotFound) => Ok(None),
+            Err(e) => Err(e),
+        }
+    }
+
+    /// Histórico de partidas (o que o deadlock-api já tem; sem `force_refetch`).
+    pub async fn match_history(&self, account_id: u32) -> Result<Vec<Value>, Error> {
+        match self
+            .get(
+                &format!("/v1/players/{account_id}/match-history"),
+                Ttl::Player,
+            )
+            .await
+        {
+            Ok(v) => Ok(v),
+            Err(Error::NotFound) => Ok(Vec::new()),
+            Err(e) => Err(e),
+        }
+    }
+}
+
+/// Faixa de elo pela média do lobby (`average_badge`: dezena = tier 0–11, unidade = divisão 1–6).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, serde::Deserialize)]
+pub struct Badge {
+    pub min: u8,
+    pub max: u8,
+}
+
+impl Badge {
+    pub const ALL: Badge = Badge { min: 0, max: 116 };
+
+    /// Do tier `tier` (0–11) para cima.
+    pub fn from_tier(tier: u8) -> Badge {
+        Badge {
+            min: tier.min(11) * 10,
+            max: 116,
+        }
+    }
+}
+
+/// Herói, só o que a janela usa.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Hero {
+    pub id: u32,
+    pub name: String,
+    pub class_name: String,
+    pub hero_type: Option<String>,
+    pub icon: Option<String>,
+    pub card: Option<String>,
+}
+
+impl Hero {
+    fn from_asset(v: &Value) -> Option<Hero> {
+        if v["disabled"].as_bool() == Some(true) || v["player_selectable"].as_bool() == Some(false)
+        {
+            return None;
+        }
+        let img = |k: &str| v["images"][k].as_str().map(String::from);
+        Some(Hero {
+            id: u32::try_from(v["id"].as_u64()?).ok()?,
+            name: v["name"].as_str()?.to_string(),
+            class_name: v["class_name"].as_str().unwrap_or_default().to_string(),
+            hero_type: v["hero_type"].as_str().map(String::from),
+            icon: img("icon_image_small_webp").or_else(|| img("icon_image_small")),
+            card: img("icon_hero_card_webp").or_else(|| img("icon_hero_card")),
+        })
+    }
+}
+
+/// Linha de `/v1/analytics/hero-stats` (só os campos usados).
+#[derive(Debug, Clone, Serialize, serde::Deserialize)]
+#[serde(rename_all(serialize = "camelCase"))]
+pub struct HeroStat {
+    pub hero_id: u32,
+    pub wins: u64,
+    pub losses: u64,
+    pub matches: u64,
+    #[serde(default)]
+    pub total_kills: u64,
+    #[serde(default)]
+    pub total_deaths: u64,
+    #[serde(default)]
+    pub total_assists: u64,
+    #[serde(default)]
+    pub total_net_worth: u64,
+}
+
+/// Monta `path?k=v&…` (valores codificados).
+pub fn query(path: &str, params: &[(&str, &str)]) -> String {
+    let mut out = path.to_string();
+    for (i, (k, v)) in params.iter().enumerate() {
+        out.push(if i == 0 { '?' } else { '&' });
+        out.push_str(k);
+        out.push('=');
+        out.push_str(&encode(v));
+    }
+    out
+}
+
+fn encode(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    for b in s.bytes() {
+        if b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.' | b'~' | b',') {
+            out.push(b as char);
+        } else {
+            out.push_str(&format!("%{b:02X}"));
+        }
+    }
+    out
+}
+
+/// Início do dia (UTC) de `days` dias atrás: a mesma URL o dia todo, então o cache acerta.
+fn day_floor_ago(days: u32) -> u64 {
+    let now = SystemTime::now()
+        .duration_since(SystemTime::UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs());
+    let day = 86_400;
+    (now / day).saturating_sub(u64::from(days)) * day
+}
+
+fn read_fresh(file: &std::path::Path, ttl: Duration) -> Option<Vec<u8>> {
+    let age = std::fs::metadata(file)
+        .ok()?
+        .modified()
+        .ok()?
+        .elapsed()
+        .ok()?;
+    (age < ttl).then(|| std::fs::read(file).ok()).flatten()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn builds_queries() {
+        assert_eq!(
+            query("/v1/x", &[("a", "1"), ("b", "c d")]),
+            "/v1/x?a=1&b=c%20d"
+        );
+        assert_eq!(query("/v1/x", &[]), "/v1/x");
+    }
+
+    #[test]
+    fn day_floor_is_stable() {
+        let a = day_floor_ago(30);
+        assert_eq!(a % 86_400, 0);
+        assert_eq!(a, day_floor_ago(30));
+    }
+
+    #[test]
+    fn badge_from_tier() {
+        assert_eq!(Badge::from_tier(7), Badge { min: 70, max: 116 });
+        assert_eq!(Badge::from_tier(99).min, 110);
+    }
+
+    #[test]
+    fn hero_from_asset_skips_disabled() {
+        let v: Value = serde_json::json!({"id": 1, "name": "Infernus", "class_name": "hero_inferno",
+            "images": {"icon_image_small_webp": "x.webp"}, "player_selectable": true, "disabled": false});
+        let h = Hero::from_asset(&v).unwrap();
+        assert_eq!(h.icon.as_deref(), Some("x.webp"));
+        let off: Value = serde_json::json!({"id": 2, "name": "X", "disabled": true});
+        assert!(Hero::from_asset(&off).is_none());
+    }
+}

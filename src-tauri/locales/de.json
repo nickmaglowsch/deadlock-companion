@@ -1,0 +1,16 @@
+{
+  "tray.open": "Öffnen",
+  "tray.quit": "Beenden",
+  "tray.update": "Auf v{version} aktualisieren…",
+  "tray.tipUpdate": "Deadlock Companion: v{version} verfügbar",
+  "update.checkFailed": "GitHub nicht erreichbar: {error}",
+  "update.none": "kein Update gefunden",
+  "update.failed": "das Update ist fehlgeschlagen: {error}",
+  "tray.themeReset": "Zurück zum Standard-Design",
+  "themes.badId": "Ungültiger Designname.",
+  "themes.tooBig": "Das Design ist zu groß.",
+  "store.offline": "Der Design-Shop ist nicht erreichbar ({error}).",
+  "store.bad": "Der Design-Shop hat etwas Unerwartetes gesendet.",
+  "fmt.decimal": ",",
+  "fmt.percent": "{n} %"
+}

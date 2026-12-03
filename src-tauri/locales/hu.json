@@ -1,0 +1,16 @@
+{
+  "tray.open": "Megnyitás",
+  "tray.quit": "Kilépés",
+  "tray.update": "Frissítés erre: v{version}…",
+  "tray.tipUpdate": "Deadlock Companion: elérhető a v{version}",
+  "update.checkFailed": "nem sikerült elérni a GitHubot: {error}",
+  "update.none": "nincs frissítés",
+  "update.failed": "a frissítés nem sikerült: {error}",
+  "tray.themeReset": "Vissza az alapértelmezett témára",
+  "themes.badId": "Érvénytelen témanév.",
+  "themes.tooBig": "A téma túl nagy.",
+  "store.offline": "A témabolt nem érhető el ({error}).",
+  "store.bad": "A témabolt váratlan választ küldött.",
+  "fmt.decimal": ",",
+  "fmt.percent": "{n}%"
+}

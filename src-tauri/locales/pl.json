@@ -1,0 +1,16 @@
+{
+  "tray.open": "Otwórz",
+  "tray.quit": "Zakończ",
+  "tray.update": "Aktualizuj do v{version}…",
+  "tray.tipUpdate": "Deadlock Companion: dostępna v{version}",
+  "update.checkFailed": "nie udało się połączyć z GitHubem: {error}",
+  "update.none": "brak aktualizacji",
+  "update.failed": "aktualizacja nie powiodła się: {error}",
+  "tray.themeReset": "Wróć do motywu domyślnego",
+  "themes.badId": "Nieprawidłowa nazwa motywu.",
+  "themes.tooBig": "Motyw jest za duży.",
+  "store.offline": "Nie udało się połączyć ze sklepem motywów ({error}).",
+  "store.bad": "Sklep motywów przysłał coś nieoczekiwanego.",
+  "fmt.decimal": ",",
+  "fmt.percent": "{n}%"
+}

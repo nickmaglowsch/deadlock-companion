@@ -1,0 +1,16 @@
+{
+  "tray.open": "เปิด",
+  "tray.quit": "ออก",
+  "tray.update": "อัปเดตเป็น v{version}…",
+  "tray.tipUpdate": "Deadlock Companion: มี v{version} ให้อัปเดต",
+  "update.checkFailed": "เชื่อมต่อ GitHub ไม่ได้: {error}",
+  "update.none": "ไม่พบอัปเดต",
+  "update.failed": "อัปเดตไม่สำเร็จ: {error}",
+  "tray.themeReset": "กลับไปใช้ธีมเริ่มต้น",
+  "themes.badId": "ชื่อธีมไม่ถูกต้อง",
+  "themes.tooBig": "ธีมมีขนาดใหญ่เกินไป",
+  "store.offline": "เข้าถึงร้านค้าธีมไม่ได้ ({error})",
+  "store.bad": "ร้านค้าธีมส่งข้อมูลที่ไม่คาดคิด",
+  "fmt.decimal": ".",
+  "fmt.percent": "{n}%"
+}

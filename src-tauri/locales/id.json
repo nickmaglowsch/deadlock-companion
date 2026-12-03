@@ -1,0 +1,16 @@
+{
+  "tray.open": "Buka",
+  "tray.quit": "Keluar",
+  "tray.update": "Perbarui ke v{version}…",
+  "tray.tipUpdate": "Deadlock Companion: v{version} tersedia",
+  "update.checkFailed": "tidak bisa menghubungi GitHub: {error}",
+  "update.none": "tidak ada pembaruan",
+  "update.failed": "pembaruan gagal: {error}",
+  "tray.themeReset": "Kembali ke tema default",
+  "themes.badId": "Nama tema tidak valid.",
+  "themes.tooBig": "Tema terlalu besar.",
+  "store.offline": "Toko tema tidak dapat dijangkau ({error}).",
+  "store.bad": "Toko tema mengirim sesuatu yang tidak terduga.",
+  "fmt.decimal": ",",
+  "fmt.percent": "{n}%"
+}
