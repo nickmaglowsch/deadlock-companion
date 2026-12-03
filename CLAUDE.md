@@ -26,7 +26,23 @@ i18n, atualizador e CI vieram de lá. O plano por fases está em [PLAN.md](PLAN.
 - **Traduções:** toda chave da janela existe nos 22 arquivos de `src/lib/i18n/locales/` (o teste
   `window_translations_are_complete` confere chaves e `{params}`); as do backend em `src-tauri/locales/`.
   Nomes de heróis e itens vêm do jogo, pelo deadlock-api (`?language=`, `steam::assets_language`).
+- **Visual:** o tema padrão **Noir** mora no repo (`src/lib/theme/builtin/noir.json`, embutido no build; a lista
+  `OFFICIAL` de `official.svelte.ts`, o `themes::DEFAULT` e o `DEFAULT` do schema usam o id `noir`). Cores tiradas do CSS
+  do próprio jogo (Panorama, `citadel_base_styles.css`: `#10130D`, creme `#FFEFD7`, almas `#70F8C1`, verde `#5FE69E`) e
+  fontes OFL embutidas (Gloock nos títulos, Jost no texto). O ícone (`app-icon.svg` → `npx tauri icon app-icon.svg`, depois
+  copiar `128x128.png` para `src/lib/assets/logo.png` e `64x64.png` para `static/favicon.png`) é original: fechadura
+  num distintivo art déco. **Nunca** usar logo, arte ou fontes da Valve; inspiração, não cópia.
 - CI exige `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`, `npm run check` e `npm run build`.
+
+## Como adicionar um recurso (vários PRs em paralelo)
+- Backend: um módulo próprio (`src-tauri/src/<recurso>.rs`); chamadas novas ao deadlock-api num `impl Dapi` dentro
+  desse módulo (ou em `dapi/<recurso>.rs`), usando `Dapi::get` + `dapi::query` (cache e ritmo já resolvidos). Em
+  `lib.rs`, só o `pub mod` e os comandos no `generate_handler!`.
+- Janela: tipos e chamadas em `src/lib/<recurso>/api.ts` (com `call`/`on` exportados de `$lib/api`), telas em
+  `src/lib/views/<Tela>.svelte`; dados de exemplo para o navegador num `src/lib/<recurso>/mock.ts`, ligado no
+  `mock()` de `src/lib/mock.ts` por um `if (cmd …)` no começo.
+- Traduções com prefixo próprio (`builds.*`, `match.*`…), nos 22 arquivos.
+- PR por recurso, a partir da `main`; o CI (`ci.yml`) tem que passar.
 
 ## Fatos verificados (2026-12-03)
 - `GET /v1/assets/heroes?language=brazilian&only_active=true`: 44 heróis; imagens em `assets-bucket.deadlock-api.com`

@@ -10,5 +10,3 @@ vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
 
 
-# temas do app: baixados da loja (scripts/official-themes.mjs), nunca versionados aqui
-src/lib/theme/official/

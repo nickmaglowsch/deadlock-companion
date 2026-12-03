@@ -667,5 +667,5 @@ export function contrastNotes(t: Theme): string[] {
 }
 
 /** Tema com tudo no padrão (a aparência de sempre do app). */
-export const DEFAULT: Theme = normalize({ format: FORMAT, id: "hextec", name: "Hextec", author: "Lobby Companion" }).theme!;
+export const DEFAULT: Theme = normalize({ format: FORMAT, id: "noir", name: "Noir", author: "Deadlock Companion" }).theme!;
 export const CUSTOM_LOOK: Section = look();

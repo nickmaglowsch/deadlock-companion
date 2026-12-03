@@ -247,7 +247,6 @@ pub fn run() {
             show_main(app.handle());
             tauri::async_runtime::spawn(app::worker(app.handle().clone()));
             tauri::async_runtime::spawn(update::watcher(app.handle().clone()));
-            tauri::async_runtime::spawn(store::watch_official(app.handle().clone()));
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![

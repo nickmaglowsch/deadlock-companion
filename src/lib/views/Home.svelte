@@ -30,7 +30,7 @@
       <img src={rank.info.images.small_webp ?? rank.info.images.small} alt="" />
       <div>
         <div class="lc-label">{t("home.rank")}</div>
-        <b style:color={rank.info.color}>{rank.info.name} {rank.division}</b>
+        <b class="lc-head" style:color={rank.info.color}>{rank.info.name} {rank.division}</b>
       </div>
     {:else}
       <div>

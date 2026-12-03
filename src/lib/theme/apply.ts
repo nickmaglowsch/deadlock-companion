@@ -42,7 +42,7 @@ export function cssFor(t: Theme, overlay: boolean): string {
     ...Object.entries(t.assets).filter(([, a]) => !isFont(a) && safeUri(assetUrl(a))).map(([k, a]) => `--asset-${k}:url("${assetUrl(a)}")`),
   ];
   const fonts = Object.entries(t.assets).filter(([, a]) => isFont(a) && safeUri(a))
-    .map(([k, a]) => `@font-face{font-family:"${k}";src:url("${a}") format("woff2");font-display:swap}`);
+    .map(([k, a]) => `@font-face{font-family:"${k}";src:url("${a}") format("woff2");font-weight:1 1000;font-display:swap}`);
   const own = overlay ? t.overlayCss : t.css;
   return [`:root{${root.join(";")}}`, ...fonts, own && `@scope (:root) to ([data-lc-safe]) {\n${own}\n}`].filter(Boolean).join("\n");
 }
