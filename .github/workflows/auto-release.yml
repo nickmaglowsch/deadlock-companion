@@ -11,9 +11,20 @@ name: auto-release
 # Mudança só no site, na documentação ou nos workflows não gera versão.
 # À mão (Actions → auto-release → Run workflow), "dry_run" (padrão) só mostra a versão e as notas
 # e faz o build sem tag nem release, para testar o fluxo.
-# Por enquanto SÓ À MÃO: o disparo no push da main volta quando os segredos de assinatura
-# (TAURI_SIGNING_PRIVATE_KEY/_PASSWORD) estiverem no repositório e a primeira versão for conferida.
 on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "site/**"
+      - "docs/**"
+      - "**/*.md"
+      - "LICENSE"
+      - ".github/**"
+      - ".signpath/**"
+      - ".vscode/**"
+      - ".claude/**"
+      - ".gitignore"
+      - ".gitattributes"
   workflow_dispatch:
     inputs:
       dry_run:
