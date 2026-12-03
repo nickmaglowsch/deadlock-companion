@@ -23,6 +23,8 @@ on:
       - ".signpath/**"
       - ".vscode/**"
       - ".claude/**"
+      - ".gitignore"
+      - ".gitattributes"
   workflow_dispatch:
     inputs:
       dry_run:
