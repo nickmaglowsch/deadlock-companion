@@ -23,6 +23,8 @@ export interface Settings {
   clientLocale: string;
   theme: string;
   themeSize: [number, number] | null;
+  /** Overlay na partida (`overlay.rs`). */
+  overlay: { enabled: boolean };
 }
 
 export interface Hero {

@@ -1,9 +1,21 @@
 <script lang="ts">
   // Janela principal (`$lib/views/Main.svelte`). O tema entra antes da primeira tela
-  // (`theme/apply.ts` põe as variáveis). Overlay e estúdio de temas voltam nas próximas fases.
+  // (`theme/apply.ts` põe as variáveis). Com `#overlay`, a janela do overlay (`$lib/overlay`).
+  // O estúdio de temas volta numa próxima fase.
+  import type { Component } from "svelte";
   import { startTheme } from "$lib/theme/theme.svelte";
+  import { screen } from "$lib/env";
 
-  const view = startTheme().then(() => import("$lib/views/Main.svelte"));
+  // Um `import()` por função: num ternário o Vite só liga o CSS de um deles no build
+  // (`scripts/check-build.mjs` confere).
+  const views: Record<typeof screen, () => Promise<{ default: Component }>> = {
+    main: () => import("$lib/views/Main.svelte"),
+    overlay: () => import("$lib/overlay/Overlay.svelte"),
+    studio: () => import("$lib/views/Main.svelte"),
+  };
+  // Overlay: página transparente desde o primeiro quadro (a janela fica por cima do jogo).
+  if (screen === "overlay") document.documentElement.classList.add("overlay");
+  const view = startTheme().then(() => views[screen]());
 </script>
 
 {#await view then m}<m.default />{/await}
@@ -16,6 +28,7 @@
     --t-base: calc(14px * var(--fs)); --t-lg: calc(16px * var(--fs)); --t-xl: calc(19px * var(--fs)); --t-2xl: calc(24px * var(--fs)); --t-3xl: calc(32px * var(--fs));
   }
   :global(body) { margin: 0; background: var(--bg, #010a13) center / cover fixed; background-image: var(--bg-image); color: var(--text); font: var(--t-base)/1.4 var(--font); font-variant-numeric: tabular-nums; font-optical-sizing: auto; text-rendering: optimizeLegibility; }
+  :global(html.overlay), :global(html.overlay body) { background: transparent; }
   :global(input), :global(select), :global(textarea) { background: var(--input-bg, var(--panel)); color: var(--text); caret-color: var(--focus, var(--gold)); border: 1px solid var(--btn-border); border-radius: var(--r-sm); padding: 4px 6px; font: inherit; }
   :global(button) { background: var(--btn-bg); color: var(--text); border: 1px solid var(--btn-border); border-radius: var(--r-sm); padding: 4px 10px; font: inherit; cursor: pointer; transition: border-color var(--speed), background-color var(--speed); }
   :global(button:hover:not(:disabled)) { border-color: var(--gold); }

@@ -22,6 +22,9 @@ pub struct Settings {
     pub theme: String,
     /// Tamanho da janela que o tema pede.
     pub theme_size: Option<(f64, f64)>,
+    /// Overlay na partida (`overlay.rs`); arquivos antigos não têm: desligado.
+    #[serde(default)]
+    pub overlay: crate::overlay::OverlaySettings,
 }
 
 impl Default for Settings {
@@ -35,6 +38,7 @@ impl Default for Settings {
             client_locale: String::new(),
             theme: crate::themes::DEFAULT.into(),
             theme_size: None,
+            overlay: Default::default(),
         }
     }
 }
