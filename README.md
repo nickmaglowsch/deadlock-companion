@@ -9,15 +9,21 @@ Companion **leve** de [Deadlock](https://store.steampowered.com/app/1422450/Dead
 
 > Em desenvolvimento. O plano por fases está em [PLAN.md](PLAN.md).
 
-## O que já faz (F1)
-- Reconhece a Steam, a conta logada e se o Deadlock está aberto (só lendo o registro do Windows).
-- **Início:** o seu elo e as suas últimas partidas (herói, resultado, K/D/A, almas, duração).
-- **Heróis:** win rate, escolha, partidas, KDA e almas por partida de cada herói, no elo e no período que você escolher.
-- Idioma automático pelo da Steam (22 idiomas na janela; nomes de heróis do próprio jogo), temas e atualização pelo GitHub.
+## O que faz
+- **Início:** o seu elo e as suas últimas partidas; clicar numa partida abre a análise.
+- **Heróis:** tier list com nota (S+ a D) pelo win rate ajustado pela amostra, tendência no período, escolha, KDA e almas.
+- **Builds:** itens por fase (início, meio, fim) com win rate ou WPA, ordem de habilidades, builds mais favoritadas da
+  comunidade e **"Copiar build"**: um código para colar no editor de builds do jogo, com o WR no nome das categorias
+  (*em teste no jogo*).
+- **Confrontos:** contra quem cada herói vai bem ou mal, e os melhores e piores aliados.
+- **Pós-partida:** você contra a média do seu herói no próximo elo, placar (só heróis), gráficos, itens e mortes; abre
+  sozinho no fim da partida, nunca por cima do jogo.
+- **Perfil:** os seus heróis contra a média, evolução do elo, você contra o próximo elo e o seu percentil.
+- **Overlay na partida** (beta, desligado por padrão): herói, relógio e o checklist da build por fase. Precisa de "Janela
+  sem bordas" e da opção de inicialização `-condebug` (o app lê o console do jogo; nunca toca no processo).
+- Idioma automático pelo da Steam (22 idiomas; nomes de heróis e itens do próprio jogo), tema Noir e atualização pelo GitHub.
 
-## Próximas fases
-Builds com win rate por item e **código para "Colar build"** no jogo (com o WR no nome das categorias), tier list e
-counters, pós-partida contra o próximo elo, overlay. Detalhes e riscos em [PLAN.md](PLAN.md).
+O filtro de elo das estatísticas é o **elo médio da partida** (como no deadlock-api.com), não o de cada jogador.
 
 ## Desenvolvimento
 Pré-requisitos (Windows): [Rust](https://rustup.rs), Visual Studio Build Tools com "Desenvolvimento para desktop com C++", Node 20+.
