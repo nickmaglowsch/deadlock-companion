@@ -8,6 +8,17 @@ win rate por item, estatísticas de heróis, perfil e pós-partida, com dados do
 É um fork de ideias do [lobby-companion](https://github.com/nickmaglowsch/lobby-companion) (LoL): bandeja, temas,
 i18n, atualizador e CI vieram de lá. O plano por fases está em [PLAN.md](PLAN.md).
 
+## Telas e módulos (2026-12-03)
+| Tela | Backend | Janela |
+|---|---|---|
+| Início (elo e últimas partidas; clicar abre a partida) | `lib.rs` (`get_player`) | `views/Home.svelte` |
+| Heróis: tier list (nota S+…D por WR ajustado pela amostra, tendência) | `meta.rs` | `views/Heroes.svelte`, `lib/meta/` |
+| Builds: itens por fase (WR/WPA), habilidades, builds da comunidade, "Copiar build" | `builds.rs`, `build_code.rs` | `views/Builds.svelte`, `views/builds/`, `lib/builds/` |
+| Confrontos: counters e sinergias | `meta.rs` | `views/Matchups.svelte` |
+| Partida: resumo contra o próximo elo, placar (só heróis), gráficos, itens, mortes; abre sozinha no fim | `postgame.rs` | `views/Match.svelte`, `views/match/`, `lib/match/` |
+| Perfil: seus heróis, evolução do elo (`profile.json`), você contra o próximo elo, percentil | `profile.rs` | `views/Profile.svelte`, `views/profile/` |
+| Estado do jogo pelo `console.log` (`-condebug`) e overlay (beta, desligado por padrão) | `gamelog.rs`, `overlay.rs` | `lib/overlay/` |
+
 ## Regras (obrigatórias)
 - **Nunca agir pelo jogador.** Nada no processo do jogo: não lê nem escreve memória, não injeta, não desenha dentro
   do jogo, não mexe no `gameinfo.gi`. Não loga na Steam do usuário nem manda mensagem ao Game Coordinator.
@@ -22,6 +33,9 @@ i18n, atualizador e CI vieram de lá. O plano por fases está em [PLAN.md](PLAN.
   sem quebrar a tela. Só vai o que a consulta precisa: herói, filtros e o account id do próprio jogador.
 - **Elo nas estatísticas** é a **média do lobby** (`average_badge` 0–116: dezena = tier 0–11, unidade = divisão). Dizer isso
   na interface sempre que houver filtro de elo.
+- **Abertura automática da partida** (`postgame.rs`): só com o jogo fechado ou, com o `-condebug` ativo, fora de uma
+  partida; nunca por cima do jogo. **Overlay:** janela transparente que deixa o clique passar, só em partida e com o jogo
+  em primeiro plano; exige "Janela sem bordas"; nunca toca no processo do jogo.
 - **Privacidade:** nenhum nome de outro jogador é salvo. Créditos ao deadlock-api.com e "não afiliado à Valve" no rodapé.
 - **Traduções:** toda chave da janela existe nos 22 arquivos de `src/lib/i18n/locales/` (o teste
   `window_translations_are_complete` confere chaves e `{params}`); as do backend em `src-tauri/locales/`.
@@ -63,8 +77,11 @@ i18n, atualizador e CI vieram de lá. O plano por fases está em [PLAN.md](PLAN.
 npm run tauri dev            # app
 npm run dev                  # só a UI no navegador, com dados de src/lib/mock.ts
                              # ?lang=ja_JP outro idioma · ?semconta=1 sem conta da Steam · ?jogo=1 Deadlock aberto
-                             # ?janela=1 mostra os botões da janela · ?tema=voltagem outro tema
+                             # ?janela=1 mostra os botões da janela · ?partida=1 a tela da partida
+                             # ?overlay=1 o overlay (&fase=matchIntro) · ?protegido=1 / ?semelo=1 no perfil
 npm run check && npm run build
 cd src-tauri && cargo test && cargo clippy --all-targets -- -D warnings
 cargo run -- --diag          # Steam (conta, jogo aberto, idioma, pasta), heróis, estatística e o seu elo/histórico
+cargo run -- --build-code infernus [wr|wpa]   # build sugerida e o código para "Colar build" no jogo
+cargo run -- --gamelog [console.log]          # estados da partida lidos do console (-condebug)
 ```
