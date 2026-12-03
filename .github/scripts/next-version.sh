@@ -23,6 +23,19 @@ lastv=${lastv:-0.0.0}
 cur=$(node -p "require('./src-tauri/tauri.conf.json').version")
 range="${last:+$last..}HEAD"
 
+# Última tag sem release (o build ou a publicação falhou depois do push da tag): lança essa tag de
+# novo, em vez de ficar preso em "nada novo".
+if [ -n "$last" ] && ! gh release view "$last" --repo "${GITHUB_REPOSITORY:-}" > /dev/null 2>&1; then
+  echo "$last existe sem release: lançando $last de novo"
+  echo "tag=$([ "$dry" = true ] || echo "$last")" >> "$out"
+  {
+    echo "changes<<EOF_CHANGES"
+    git log --no-merges --format='- %s' "$last" | grep -vE '^- Versão [0-9]' | head -20 || true
+    echo "EOF_CHANGES"
+  } >> "$out"
+  exit 0
+fi
+
 # Nada novo desde a última tag (a tag aponta para a main ou para o commit de versão logo acima dela).
 if [ -n "$last" ] && [ -z "$(git rev-list "$range")" ]; then
   echo "nada novo desde $last: nada a lançar"
@@ -33,7 +46,9 @@ fi
 # Novidades: título dos PRs mesclados desde a última tag; o nível sobe com label minor/major.
 level=patch
 changes=""
-for n in $(git log --format=%s "$range" | sed -nE 's/^Merge pull request #([0-9]+).*/\1/p'); do
+# PRs mesclados com merge commit ("Merge pull request #N") ou squash ("Título (#N)").
+for n in $(git log --first-parent --format=%s "$range" |
+  sed -nE 's/^Merge pull request #([0-9]+).*/\1/p; t; s/.*\(#([0-9]+)\)$/\1/p'); do
   title=$(gh pr view "$n" --json title --jq .title)
   labels=$(gh pr view "$n" --json labels --jq '[.labels[].name] | join(",")')
   case ",$labels," in
