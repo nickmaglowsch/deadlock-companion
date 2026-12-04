@@ -8,7 +8,7 @@ name: auto-release
 # 2. release: build, testes, latest.json e release publicada com as notas de
 #    .github/release-notes.md (release.yml, chamado como workflow reutilizável).
 # 3. site: dispara o pages.yml (release criada pelo GITHUB_TOKEN não dispara o evento "published").
-# Mudança só no site, na documentação ou nos workflows não gera versão.
+# Mudança só no site (e nos scripts dele), na documentação ou nos workflows não gera versão.
 # À mão (Actions → auto-release → Run workflow), "dry_run" (padrão) só mostra a versão e as notas
 # e faz o build sem tag nem release, para testar o fluxo.
 on:
@@ -16,6 +16,8 @@ on:
     branches: [main]
     paths-ignore:
       - "site/**"
+      - "scripts/site-themes*"
+      - "scripts/serve-site.mjs"
       - "docs/**"
       - "**/*.md"
       - "LICENSE"

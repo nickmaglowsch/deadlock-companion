@@ -39,6 +39,9 @@ jobs:
           workspaces: src-tauri
       - run: npm ci
       - run: npm run check
+      # O site usa o código de temas do app (site/assets/themes.js e noir.css): têm de estar em dia.
+      - name: Temas do site em dia
+        run: node scripts/site-themes.mjs --check
       - run: npm run build
       - name: cargo fmt
         working-directory: src-tauri
