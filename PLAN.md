@@ -148,12 +148,13 @@ As builds ficam no Game Coordinator, com uma cópia local em
 ---
 
 ## Estado (2026-12-03)
-- **Feito e na `main`:** F1 (base), F2 (builds e código de build), F3 (tier list, confrontos e perfil), F4 (pós-partida, sem as "Minhas builds"), F5 (estado do jogo pelo console e overlay beta), tema Noir e ícone.
+- **Feito e na `main`:** F1 (base), F2 (builds e código de build), F3 (tier list, confrontos e perfil), F4 (pós-partida e "Minhas builds"), F5 (estado do jogo pelo console e overlay beta), tema Noir e ícone.
+- **Minhas builds** (`my_builds.rs`, `my-builds.json` ao lado do `settings.json`): variações por herói salvas a partir da sugerida ou de uma da comunidade, editadas na janela (nome; adicionar, tirar, reordenar e trocar itens de parte entre início, meio, fim e situacional), com o WR de cada item na fase e a diferença para o bloco da mesma fase da build sugerida por WR, e "Copiar build" com o mesmo código e passo a passo. Não grava o `cached_hero_builds.kv3` (nível 2).
 - **Falta conferir no jogo:**
-  - colar o código de build;
+  - colar o código de build (da sugerida, da comunidade e das "Minhas builds");
   - jogar uma partida com `-condebug` para o estado do jogo, o overlay e a abertura automática.
   - os timers manuais do overlay (`timers.rs`): a tecla com o jogo em foco e os tempos de volta.
-- **Falta fazer:** "Minhas builds" (variações salvas por herói), gravar em "Minhas builds" (nível 2), scout, Street Brawl, estúdio de temas.
+- **Falta fazer:** gravar em "Minhas builds" do jogo (nível 2), escolher a ordem de habilidades no editor das "Minhas builds", scout, Street Brawl, estúdio de temas.
 
 ## 7. Fases
 

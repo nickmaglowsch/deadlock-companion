@@ -14,6 +14,7 @@ i18n, atualizador e CI vieram de lá. O plano por fases está em [PLAN.md](PLAN.
 | Início (elo e últimas partidas; clicar abre a partida) | `lib.rs` (`get_player`) | `views/Home.svelte` |
 | Heróis: tier list (nota S+…D por WR ajustado pela amostra, tendência) | `meta.rs` | `views/Heroes.svelte`, `lib/meta/` |
 | Builds: itens por fase (WR/WPA), habilidades, builds da comunidade, "Copiar build" | `builds.rs`, `build_code.rs` | `views/Builds.svelte`, `views/builds/`, `lib/builds/` |
+| Minhas builds: variações por herói (`my-builds.json`), editor, diferença de WR de cada item para a sugerida | `my_builds.rs` | `views/builds/MyBuilds.svelte`, `ItemPicker.svelte`, `lib/builds/mine.svelte.ts` |
 | Confrontos: counters e sinergias | `meta.rs` | `views/Matchups.svelte` |
 | Partida: resumo contra o próximo elo, placar (só heróis), gráficos, itens, mortes; abre sozinha no fim | `postgame.rs` | `views/Match.svelte`, `views/match/`, `lib/match/` |
 | Perfil: seus heróis, evolução do elo (`profile.json`), você contra o próximo elo, percentil | `profile.rs` | `views/Profile.svelte`, `views/profile/` |
