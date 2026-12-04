@@ -134,7 +134,7 @@ fn parse_items(raw: &[Value]) -> (Vec<ShopItem>, HashMap<String, Ability>) {
 
 impl Dapi {
     /// Itens da loja e habilidades, no idioma pedido (`steam::assets_language`).
-    async fn build_assets(
+    pub(crate) async fn build_assets(
         &self,
         language: &'static str,
     ) -> Result<(Arc<Vec<ShopItem>>, Arc<HashMap<String, Ability>>), Error> {
@@ -468,6 +468,16 @@ pub struct CommunityBuild {
     /// Primeiros itens dos blocos obrigatórios, para a prévia.
     pub items: Vec<u32>,
     pub code: Option<String>,
+    /// Blocos e ordem de habilidades, para salvar como "Minha build" (`my_builds.rs`); não vai para a janela.
+    #[serde(skip)]
+    pub source: CommunitySource,
+}
+
+/// O que uma build da comunidade tem de itens (por bloco: opcional e ids) e de habilidades (um id por ponto).
+#[derive(Debug, Clone, Default)]
+pub struct CommunitySource {
+    pub categories: Vec<(bool, Vec<u32>)>,
+    pub abilities: Vec<u32>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -941,6 +951,26 @@ fn community(raw: &[Value]) -> Vec<CommunityBuild> {
                 updated: b.last_updated_timestamp,
                 items,
                 code: community_code(b),
+                source: CommunitySource {
+                    categories: b
+                        .details
+                        .mod_categories
+                        .iter()
+                        .map(|c| {
+                            let ids = c.mods.iter().flatten().map(|m| m.ability_id).collect();
+                            (c.optional == Some(true), ids)
+                        })
+                        .collect(),
+                    // Um id por ponto gasto (destravar incluído), como a ordem das sugeridas.
+                    abilities: b
+                        .details
+                        .ability_order
+                        .iter()
+                        .flat_map(|o| o.currency_changes.iter().flatten())
+                        .filter(|c| c.delta < 0)
+                        .map(|c| c.ability_id)
+                        .collect(),
+                },
             }
         })
         .collect()
@@ -1044,6 +1074,34 @@ pub async fn hero_builds(
     })
 }
 
+/// A última tela de herói calculada (herói, elo, período e idioma), por alguns minutos: "Minhas builds"
+/// (`my_builds.rs`) compara com ela a cada edição sem refazer a conta.
+static LAST: Mutex<Option<(String, Instant, Arc<HeroBuilds>)>> = Mutex::new(None);
+const LAST_MEMO: Duration = Duration::from_secs(600);
+
+/// [`hero_builds`] no elo, período e idioma das configurações, com a última guardada.
+pub async fn hero_builds_cached(shared: &Shared, hero_id: u32) -> Result<Arc<HeroBuilds>, Error> {
+    let (tier, days) = {
+        let s = shared.settings.lock().await;
+        (s.rank_tier, s.days)
+    };
+    let lang = Lang::current();
+    let key = format!("{hero_id}:{tier}:{days}:{}", lang.locale);
+    {
+        let last = LAST.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some((k, at, data)) = last.as_ref()
+            && *k == key
+            && at.elapsed() < LAST_MEMO
+        {
+            return Ok(data.clone());
+        }
+    }
+    let language = shared.assets_language();
+    let data = Arc::new(hero_builds(&shared.dapi, language, &lang, hero_id, tier, days).await?);
+    *LAST.lock().unwrap_or_else(|e| e.into_inner()) = Some((key, Instant::now(), data.clone()));
+    Ok(data)
+}
+
 // ---------------------------------------------------------------- comandos
 
 #[tauri::command]
@@ -1062,13 +1120,9 @@ pub async fn get_hero_builds(
     shared: State<'_, Arc<Shared>>,
     hero_id: u32,
 ) -> Result<HeroBuilds, String> {
-    let (tier, days) = {
-        let s = shared.settings.lock().await;
-        (s.rank_tier, s.days)
-    };
-    let lang = shared.assets_language();
-    hero_builds(&shared.dapi, lang, &Lang::current(), hero_id, tier, days)
+    hero_builds_cached(&shared, hero_id)
         .await
+        .map(|d| d.as_ref().clone())
         .map_err(|e| e.to_string())
 }
 
@@ -1348,6 +1402,11 @@ mod tests {
         assert_eq!(b.name.chars().count(), NAME_MAX + 1);
         assert_eq!(b.items, vec![2829638276]);
         assert_eq!(b.weekly_favorites, 2982);
+        assert_eq!(
+            b.source.categories,
+            vec![(false, vec![2829638276]), (true, vec![668299740])]
+        );
+        assert_eq!(b.source.abilities, vec![1593133799]);
         let msg = build_code::decode(b.code.as_deref().unwrap()).unwrap();
         assert_eq!(msg.author_account_id, None);
         assert_eq!(msg.hero_build_id, Some(570657));

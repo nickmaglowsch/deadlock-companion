@@ -86,6 +86,7 @@ export function mock(cmd: string, args: Record<string, unknown>): unknown {
   if (cmd.startsWith("get_profile")) return mockProfile(cmd);
   if (cmd.startsWith("get_match") || cmd === "take_pending_match") return mockMatch(cmd, args);
   if (cmd === "get_shop_items" || cmd === "get_hero_builds") return mockBuilds(cmd, args);
+  if (cmd.startsWith("my_builds_")) return mockBuilds(cmd, args);
   if (cmd.endsWith("_theme") || cmd.endsWith("_themes") || cmd === "official_themes") return mockThemes(cmd, args);
   if (cmd === "save_settings") return Object.assign(settings, (args as { settings: Settings }).settings);
   const fake: Record<string, unknown> = {

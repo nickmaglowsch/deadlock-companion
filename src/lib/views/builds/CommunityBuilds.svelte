@@ -6,6 +6,7 @@
   import { builds } from "$lib/builds/state.svelte";
   import ItemIcon from "./ItemIcon.svelte";
   import CopyButton from "./CopyButton.svelte";
+  import SaveMine from "./SaveMine.svelte";
 
   const list = $derived(builds.data?.community ?? []);
   const date = (unix: number) => new Date(unix * 1000).toLocaleDateString(i18n.tag, { dateStyle: "medium" });
@@ -32,7 +33,10 @@
             {#each b.items.slice(0, 8) as id (id)}<ItemIcon item={builds.itemById.get(id)} {id} size={22} />{/each}
           </div>
         </div>
-        {#if b.code}<CopyButton code={b.code} id={`community:${b.id}`} />{/if}
+        <div class="btns">
+          {#if b.items.length}<SaveMine source={{ kind: "community", id: b.id }} name={b.name} compact />{/if}
+          {#if b.code}<CopyButton code={b.code} id={`community:${b.id}`} />{/if}
+        </div>
       </li>
     {/each}
   </ul>
@@ -47,5 +51,6 @@
   .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; unicode-bidi: plaintext; }
   .meta { display: flex; gap: 4px; font-size: var(--t-2xs); }
   .items { display: flex; gap: 2px; }
+  .btns { display: grid; gap: 4px; flex: none; }
   p { margin: 6px 0 0; }
 </style>

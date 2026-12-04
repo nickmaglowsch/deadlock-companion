@@ -52,7 +52,52 @@ export interface HeroBuilds {
   communityOk: boolean;
 }
 
+// ---------- Minhas builds (`my_builds.rs`): variações salvas por herói em `my-builds.json`.
+
+export type SectionKey = PhaseKey | "situational";
+export const SECTIONS: SectionKey[] = ["early", "mid", "late", "situational"];
+/** Itens por parte (o mesmo `MAX_SECTION` do backend). */
+export const MAX_SECTION = 16;
+
+export interface MyBuild {
+  /** Único no herói; 0 = nova (ao salvar). */
+  id: number;
+  name: string;
+  sections: Record<SectionKey, number[]>;
+  /** Um id de habilidade por ponto gasto. */
+  abilities: number[];
+  /** `suggested:wr`, `suggested:wpa`, `community:<id>` ou vazio. */
+  origin: string;
+  savedAt: number;
+}
+
+/** Item contra o padrão (a build sugerida por WR), na fase da estatística dele. */
+export interface ItemCompare { id: number; phase: PhaseKey | null; wr: number | null; pick: number | null; matches: number; delta: number | null; inDefault: boolean }
+export interface SectionCompare { key: SectionKey; items: ItemCompare[]; wr: number | null; base: number | null; delta: number | null }
+export interface Compare { sections: SectionCompare[]; wr: number | null; base: number | null; delta: number | null }
+
+export interface MyBuildView extends MyBuild { compare: Compare | null; code: string | null }
+
+export interface MyBuildsView {
+  heroId: number;
+  builds: MyBuildView[];
+  /** WR do padrão por fase (sem a estatística do herói, `null`). */
+  bases: Record<PhaseKey, number | null> | null;
+  /** Id da variação que acabou de ser gravada. */
+  saved: number | null;
+  max: number;
+}
+
+export type BuildSource = { kind: "suggested"; metric: Metric } | { kind: "community"; id: number };
+
+/** Erro do backend no limite de variações por herói. */
+export const MY_BUILDS_FULL = "my_builds_full";
+
 export const buildsApi = {
   shopItems: () => call<ShopItem[]>("get_shop_items"),
   heroBuilds: (heroId: number) => call<HeroBuilds>("get_hero_builds", { heroId }),
+  myBuilds: (heroId: number) => call<MyBuildsView>("my_builds_list", { heroId }),
+  saveMyBuild: (heroId: number, build: MyBuild) => call<MyBuildsView>("my_builds_save", { heroId, build }),
+  importMyBuild: (heroId: number, source: BuildSource, name: string) => call<MyBuildsView>("my_builds_import", { heroId, source, name }),
+  deleteMyBuild: (heroId: number, id: number) => call<MyBuildsView>("my_builds_delete", { heroId, id }),
 };
