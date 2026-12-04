@@ -7,6 +7,7 @@
   "update.none": "ไม่พบอัปเดต",
   "update.failed": "อัปเดตไม่สำเร็จ: {error}",
   "tray.themeReset": "กลับไปใช้ธีมเริ่มต้น",
+  "tray.studio": "สตูดิโอธีม",
   "themes.badId": "ชื่อธีมไม่ถูกต้อง",
   "themes.tooBig": "ธีมมีขนาดใหญ่เกินไป",
   "store.offline": "เข้าถึงร้านค้าธีมไม่ได้ ({error})",

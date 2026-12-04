@@ -1,6 +1,7 @@
 {
   "tray.open": "Open",
   "tray.themeReset": "Back to the default theme",
+  "tray.studio": "Theme studio",
   "themes.badId": "Invalid theme name.",
   "themes.tooBig": "The theme is too large.",
   "tray.quit": "Quit",

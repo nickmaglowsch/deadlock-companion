@@ -7,6 +7,7 @@
   "update.none": "nicio actualizare găsită",
   "update.failed": "actualizarea a eșuat: {error}",
   "tray.themeReset": "Înapoi la tema implicită",
+  "tray.studio": "Studio de teme",
   "themes.badId": "Nume de temă invalid.",
   "themes.tooBig": "Tema este prea mare.",
   "store.offline": "Magazinul de teme nu poate fi accesat ({error}).",

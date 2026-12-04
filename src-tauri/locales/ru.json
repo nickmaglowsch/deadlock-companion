@@ -7,6 +7,7 @@
   "update.none": "обновлений нет",
   "update.failed": "обновление не удалось: {error}",
   "tray.themeReset": "Вернуть тему по умолчанию",
+  "tray.studio": "Студия тем",
   "themes.badId": "Недопустимое название темы.",
   "themes.tooBig": "Тема слишком большая.",
   "store.offline": "Не удалось открыть магазин тем ({error}).",

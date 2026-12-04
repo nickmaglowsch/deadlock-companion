@@ -7,6 +7,7 @@
   "update.none": "güncelleme bulunamadı",
   "update.failed": "güncelleme başarısız: {error}",
   "tray.themeReset": "Varsayılan temaya dön",
+  "tray.studio": "Tema stüdyosu",
   "themes.badId": "Geçersiz tema adı.",
   "themes.tooBig": "Tema çok büyük.",
   "store.offline": "Tema mağazasına ulaşılamadı ({error}).",

@@ -64,6 +64,7 @@ pub fn show_main(app: &AppHandle) {
 /// Menu da bandeja; com versão nova, o primeiro item avisa (e abre a janela, onde fica o botão).
 fn tray_menu(app: &AppHandle, update: Option<&str>) -> tauri::Result<Menu<tauri::Wry>> {
     let open = MenuItem::with_id(app, "open", t!("tray.open"), true, None::<&str>)?;
+    let studio = MenuItem::with_id(app, "studio", t!("tray.studio"), true, None::<&str>)?;
     let reset = MenuItem::with_id(
         app,
         "theme_reset",
@@ -76,9 +77,9 @@ fn tray_menu(app: &AppHandle, update: Option<&str>) -> tauri::Result<Menu<tauri:
         Some(v) => {
             let label = t!("tray.update", version = v.trim_start_matches('v'));
             let up = MenuItem::with_id(app, "update", label, true, None::<&str>)?;
-            Menu::with_items(app, &[&up, &open, &reset, &quit])
+            Menu::with_items(app, &[&up, &open, &studio, &reset, &quit])
         }
-        None => Menu::with_items(app, &[&open, &reset, &quit]),
+        None => Menu::with_items(app, &[&open, &studio, &reset, &quit]),
     }
 }
 
@@ -111,6 +112,7 @@ fn create_tray(app: &AppHandle) -> tauri::Result<()> {
         .show_menu_on_left_click(false)
         .on_menu_event(|app, ev| match ev.id().as_ref() {
             "open" | "update" => show_main(app),
+            "studio" => themes::show_studio(app),
             "theme_reset" => themes::reset(app),
             "quit" => app.exit(0),
             _ => {}
@@ -298,6 +300,7 @@ pub fn run() {
             themes::save_theme,
             themes::delete_theme,
             themes::choose_theme,
+            themes::open_studio,
             themes::open_themes_folder,
             themes::save_download,
             get_update,
