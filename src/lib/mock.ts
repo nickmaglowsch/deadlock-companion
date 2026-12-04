@@ -31,6 +31,7 @@ const heroStats: HeroStat[] = heroes.map((h, i) => {
 const settings: Settings = {
   rankTier: 6, days: 14, postGame: true, checkUpdates: true, language: "", clientLocale: "pt_BR", theme: "noir", themeSize: null, overlay: { enabled: false, timers: structuredClone(DEFAULT_TIMERS) },
   gameMode: query.get("brawl") === "1" ? "street_brawl" : "normal",
+  queue: "all",
 };
 
 const status = (): Status => ({
@@ -44,7 +45,7 @@ const now = Math.floor(Date.now() / 1000);
 const player: Player = {
   accountId: 12345,
   rank: { badge: 74, rank: 7, subrank: 4, last_match: null },
-  matches: Array.from({ length: 12 }, (_, i) => ({
+  matches: Array.from({ length: 40 }, (_, i) => ({
     match_id: 9_000_000 + i,
     hero_id: heroes[i % heroes.length].id,
     start_time: now - i * 5400,
@@ -56,6 +57,9 @@ const player: Player = {
     player_assists: 6 + (i % 9),
     net_worth: 24_000 + i * 900,
     last_hits: 140 + i * 5,
+    // Ranqueada, casual, casual, Street Brawl, de novo.
+    game_mode: i % 4 === 3 ? 4 : 1,
+    match_mode: i % 4 === 0 ? 4 : 1,
   })),
 };
 
@@ -100,9 +104,9 @@ export function mock(cmd: string, args: Record<string, unknown>): unknown {
   args = { ...args, gameMode: settings.gameMode }; // o modo das configurações (o backend lê de lá; `?brawl=1`)
   if (cmd.startsWith("meta_")) return mockMeta(cmd, args);
   if (cmd.startsWith("overlay_") || cmd === "get_game_state") return overlayMock(cmd, args);
-  if (cmd.startsWith("get_profile")) return mockProfile(cmd);
+  if (cmd.startsWith("get_profile")) return mockProfile(cmd, settings.queue);
   if (cmd.startsWith("get_match") || cmd === "take_pending_match") return mockMatch(cmd, args);
-  if (cmd === "get_shop_items" || cmd === "get_hero_builds") return mockBuilds(cmd, args);
+  if (cmd === "get_shop_items" || cmd === "get_hero_builds" || cmd === "get_top_builds") return mockBuilds(cmd, args);
   if (cmd.startsWith("my_builds_")) return mockBuilds(cmd, args);
   if (cmd.endsWith("_theme") || cmd.endsWith("_themes") || cmd === "official_themes") return mockThemes(cmd, args);
   if (cmd === "save_settings") return Object.assign(settings, (args as { settings: Settings }).settings);

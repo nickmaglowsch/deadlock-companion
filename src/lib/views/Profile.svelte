@@ -10,6 +10,7 @@
   import RankCard from "./profile/RankCard.svelte";
   import RankChart from "./profile/RankChart.svelte";
   import VsNext from "./profile/VsNext.svelte";
+  import { queue } from "$lib/queue/queue";
 
   type Part<T> = { data: T | null; loading: boolean; error: string | null };
   const part = <T,>(): Part<T> => ({ data: null, loading: false, error: null });
@@ -44,6 +45,18 @@
   const accountId = $derived(app.status?.accountId ?? null);
   $effect(() => {
     if (accountId != null) untrack(load);
+  });
+
+  // Trocou a fila: só os heróis mudam (o elo e o "próximo elo" são das ranqueadas).
+  let shownQueue = queue();
+  $effect(() => {
+    const q = queue();
+    if (q === shownQueue) return;
+    shownQueue = q;
+    untrack(() => {
+      // A tabela de antes fica (com o seletor) até a nova chegar.
+      if (accountId != null) void fill(heroes, profileApi.heroes, gen);
+    });
   });
 
   const busy = $derived(overview.loading || heroes.loading || vs.loading);

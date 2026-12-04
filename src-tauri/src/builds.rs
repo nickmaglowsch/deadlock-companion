@@ -954,6 +954,11 @@ fn community_code(b: &BuildHero) -> Option<String> {
         .ok()
 }
 
+/// Builds de uma resposta de `/v1/builds` no formato da janela (para as builds do alto elo, `top_builds.rs`).
+pub(crate) fn community_from(raw: &[Value]) -> Vec<CommunityBuild> {
+    community(raw)
+}
+
 fn community(raw: &[Value]) -> Vec<CommunityBuild> {
     raw.iter()
         .filter_map(|v| serde_json::from_value::<BuildRow>(v.clone()).ok())

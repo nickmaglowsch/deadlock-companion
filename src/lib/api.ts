@@ -28,6 +28,8 @@ export interface Settings {
   overlay: { enabled: boolean; timers: TimerSettings };
   /** Modo das estatísticas (`dapi::GameMode`; `$lib/mode/mode`). */
   gameMode: "normal" | "street_brawl";
+  /** Fila das suas partidas no Início e no Perfil (`dapi::Queue`; `$lib/queue/queue`). */
+  queue: "all" | "ranked" | "casual" | "street_brawl";
 }
 
 export interface Hero {
@@ -66,6 +68,10 @@ export interface MatchRow {
   player_assists: number;
   net_worth: number;
   last_hits?: number;
+  /** 1 = normal, 4 = Street Brawl. */
+  game_mode?: number;
+  /** 1 = sem ranque (casual), 4 = ranqueada, 2 = lobby privado. */
+  match_mode?: number;
 }
 
 export interface Player { accountId: number; rank: PlayerRank | null; matches: MatchRow[] }
@@ -96,8 +102,9 @@ export const api = {
   saveSettings: (settings: Settings) => call<Settings>("save_settings", { settings }),
   heroes: () => call<Hero[]>("get_heroes"),
   heroStats: () => call<HeroStat[]>("get_hero_stats"),
-  /** Elo e histórico da conta da Steam; null = nenhuma conta vista. */
-  player: () => call<Player | null>("get_player"),
+  /** Elo e histórico da conta da Steam; null = nenhuma conta vista. `refresh`: o botão "Atualizar"
+   * (busca de novo sem esperar a validade do cache, com folga de 1 min). */
+  player: (refresh = false) => call<Player | null>("get_player", { refresh }),
   ranks: () => call<Rank[]>("get_ranks"),
   // ----- atualização -----
   update: () => call<UpdateInfo | null>("get_update"),

@@ -11,13 +11,15 @@ i18n, atualizador e CI vieram de lá. O plano por fases está em [PLAN.md](PLAN.
 ## Telas e módulos (2026-12-03)
 | Tela | Backend | Janela |
 |---|---|---|
-| Início (elo e últimas partidas; clicar abre a partida) | `lib.rs` (`get_player`) | `views/Home.svelte` |
+| Início (elo e últimas partidas com V–D e WR da fila escolhida; clicar abre a partida; "Atualizar" ignora o cache com folga de 1 min) | `lib.rs` (`get_player`), `dapi.rs` (`get_refreshed`) | `views/Home.svelte` |
+| Fila das suas partidas (todas / ranqueadas / casuais / Street Brawl) no Início e em "Seus heróis" do Perfil (lembrada em `Settings::queue`) | `dapi.rs` (`Queue`) | `views/parts/QueueSwitch.svelte`, `lib/queue/` |
 | Heróis: tier list (nota S+…D por WR ajustado pela amostra, tendência) | `meta.rs` | `views/Heroes.svelte`, `lib/meta/` |
 | Builds: itens por fase (WR/WPA), habilidades, builds da comunidade, "Copiar build" | `builds.rs`, `build_code.rs` | `views/Builds.svelte`, `views/builds/`, `lib/builds/` |
+| Builds do alto elo (à moda do mod "Better Builds"): as builds publicadas mais usadas nas partidas de Ascendente+ (senão Fantasma+), com WR; só modo normal | `top_builds.rs` | `views/builds/TopBuilds.svelte` |
 | Minhas builds: variações por herói (`my-builds.json`), editor, diferença de WR de cada item para a sugerida | `my_builds.rs` | `views/builds/MyBuilds.svelte`, `ItemPicker.svelte`, `lib/builds/mine.svelte.ts` |
 | Confrontos: counters e sinergias | `meta.rs` | `views/Matchups.svelte` |
 | Modo Normal / Street Brawl em Heróis, Confrontos e Builds (lembrado em `Settings::game_mode`) | `dapi.rs` (`GameMode`, `Scope`) | `views/parts/ModeSwitch.svelte`, `lib/mode/` |
-| Partida: resumo contra o próximo elo, placar (só heróis), gráficos, itens, mortes; abre sozinha no fim | `postgame.rs` | `views/Match.svelte`, `views/match/`, `lib/match/` |
+| Partida: resumo contra a sua última vitória com o herói e contra o próximo elo, placar (só heróis), gráficos, itens, mortes; abre sozinha no fim | `postgame.rs` | `views/Match.svelte`, `views/match/`, `lib/match/` |
 | Perfil: seus heróis, evolução do elo (`profile.json`), você contra o próximo elo, percentil | `profile.rs` | `views/Profile.svelte`, `views/profile/` |
 | Estado do jogo pelo `console.log` (`-condebug`) e overlay (beta, desligado por padrão) | `gamelog.rs`, `overlay.rs` | `lib/overlay/` |
 | Timers manuais no overlay (urna, acampamentos, Mid Boss; tecla F8–F11, desligados por padrão) | `timers.rs` | `lib/overlay/` |
@@ -51,6 +53,8 @@ i18n, atualizador e CI vieram de lá. O plano por fases está em [PLAN.md](PLAN.
 - **Traduções:** toda chave da janela existe nos 22 arquivos de `src/lib/i18n/locales/` (o teste
   `window_translations_are_complete` confere chaves e `{params}`); as do backend em `src-tauri/locales/`.
   Nomes de heróis e itens vêm do jogo, pelo deadlock-api (`?language=`, `steam::assets_language`).
+- **Temas embutidos:** Noir (padrão) e Coringa (pedido de 2026-12-04: roxo, verde-ácido e laranja; só cores, mesmas
+  fontes do Noir), em `src/lib/theme/builtin/` e na lista `OFFICIAL`.
 - **Visual:** o tema padrão **Noir** mora no repo (`src/lib/theme/builtin/noir.json`, embutido no build; a lista
   `OFFICIAL` de `official.svelte.ts`, o `themes::DEFAULT` e o `DEFAULT` do schema usam o id `noir`). Cores tiradas do CSS
   do próprio jogo (Panorama, `citadel_base_styles.css`: `#10130D`, creme `#FFEFD7`, almas `#70F8C1`, verde `#5FE69E`) e
@@ -106,7 +110,18 @@ i18n, atualizador e CI vieram de lá. O plano por fases está em [PLAN.md](PLAN.
 - `GET /v1/players/{id}/rank` → `{badge, rank, subrank, last_match}` (badge 0 = sem ranqueada recente).
 - `GET /v1/players/{id}/match-history` → `match_id, hero_id, start_time, match_duration_s, match_result` (time vencedor),
   `player_team, player_kills/deaths/assists, net_worth, last_hits…`. Vitória = `match_result == player_team`.
-- `GET /v1/assets/ranks` → tiers 0–11 (Obscurus … Eternus) com `name`, `color`, `images`.
+- `GET /v1/assets/ranks` → tiers 0–11 (Obscurus … Eternus) com `name`, `color`, `images`. As imagens por divisão
+  (`subrank1_webp`… `small_subrank1_webp`) vêm de `api.deadlock-api.com/v1/assets/ranks/{tier}/{div}/image` (por isso
+  esse host está no `img-src` da CSP); `small`/`small_webp` só existem no tier 0.
+
+## Fatos verificados (2026-12-04)
+- Histórico (`match-history`): `game_mode` 1 = normal, 4 = Street Brawl; `match_mode` 1 = sem ranque (casual),
+  4 = ranqueada, 2 = lobby privado. Só quem é amigo de um bot do deadlock-api tem o histórico ao vivo da Steam (limite
+  10/h por IP); os outros veem o que eles já coletaram.
+- `/v1/players/hero-stats` aceita `match_mode` (`ranked`, `unranked`…) e `game_mode`; o padrão é `ranked,unranked` normal.
+- `/v1/analytics/hero-build-stats?hero_ids=&min_average_badge=&min_matches=` → `hero_build_id, wins, losses, matches,
+  players` (a build escolhida no início da partida, só builds que estão no banco deles; sem `game_mode`). A build vem de
+  `/v1/builds?hero_id=&build_id=&only_latest=true` (busca no banco, nunca o Game Coordinator).
 
 ## Ambiente deste PC
 - Rust via rustup, VS Build Tools 2022 (C++), Node 24.

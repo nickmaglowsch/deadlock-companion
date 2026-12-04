@@ -63,11 +63,12 @@ class App {
     }
   }
 
-  async loadPlayer() {
+  /** `refresh`: pedido do botão "Atualizar" (não espera a validade do cache). */
+  async loadPlayer(refresh = false) {
     this.playerLoading = true;
     this.playerError = null;
     try {
-      this.player = await api.player();
+      this.player = await api.player(refresh);
     } catch (e) {
       this.playerError = String(e);
     } finally {

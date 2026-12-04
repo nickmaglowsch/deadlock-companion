@@ -386,6 +386,69 @@ pub fn metrics(me: &MatchPlayer, duration_s: u32, ref_minutes: f64, t: &HeroTota
 }
 
 // ---------------------------------------------------------------------------------------------
+// Contra a sua última vitória com o herói
+// ---------------------------------------------------------------------------------------------
+
+/// Um número seu numa partida (os mesmos ids de [`Metric`]).
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Value1 {
+    pub id: &'static str,
+    pub value: f64,
+}
+
+/// A sua última vitória com o herói da partida: quando, quanto durou e os seus números nela.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LastWin {
+    pub match_id: u64,
+    pub start_time: u64,
+    pub duration_s: u32,
+    pub kills: u32,
+    pub deaths: u32,
+    pub assists: u32,
+    pub values: Vec<Value1>,
+}
+
+/// Partida mais curta que isto (abandono, revanche) não serve de referência.
+const MIN_WIN_S: u64 = 600;
+
+/// A vitória mais recente com `hero` antes de `before` (início da partida), no mesmo modo de jogo e
+/// em fila de verdade (sem ranque ou ranqueada; nada de lobby privado nem bots), pelo histórico.
+pub fn last_win(history: &[Value], current: u64, hero: u32, before: u64) -> Option<u64> {
+    let game_mode = history
+        .iter()
+        .find(|r| n(&r["match_id"]) == current)
+        .map_or(1, |r| n(&r["game_mode"]));
+    history
+        .iter()
+        .filter(|r| {
+            let id = n(&r["match_id"]);
+            id != current
+                && n32(&r["hero_id"]) == hero
+                && n(&r["start_time"]) < before
+                && n(&r["game_mode"]) == game_mode
+                && matches!(n(&r["match_mode"]), 1 | 4)
+                && n(&r["match_duration_s"]) >= MIN_WIN_S
+                && r["match_result"].is_u64()
+                && r["match_result"] == r["player_team"]
+        })
+        .max_by_key(|r| n(&r["start_time"]))
+        .map(|r| n(&r["match_id"]))
+}
+
+/// Os seus números de uma partida, como o "Resumo" os mede.
+pub fn values(me: &MatchPlayer, duration_s: u32) -> Vec<Value1> {
+    metrics(me, duration_s, 1.0, &HeroTotals::default())
+        .into_iter()
+        .map(|m| Value1 {
+            id: m.id,
+            value: m.mine,
+        })
+        .collect()
+}
+
+// ---------------------------------------------------------------------------------------------
 // Itens (assets)
 // ---------------------------------------------------------------------------------------------
 
@@ -468,17 +531,17 @@ impl Dapi {
     }
 
     /// O id da partida mais nova do histórico, agora (sem cache: é para achar a partida que acabou).
+    /// A resposta fica no cache por URL: o Início já abre com a partida nova.
     async fn latest_match(&self, account_id: u32) -> Result<Option<u64>, Error> {
-        let bytes = match self
-            .fetch(&format!("/v1/players/{account_id}/match-history"))
-            .await
-        {
+        let path = format!("/v1/players/{account_id}/match-history");
+        let bytes = match self.fetch(&path).await {
             Ok(b) => b,
             Err(Error::NotFound) => return Ok(None),
             Err(e) => return Err(e),
         };
         let rows: Vec<Value> =
             serde_json::from_slice(&bytes).map_err(|e| Error::Parse(e.to_string()))?;
+        self.store(&path, &bytes);
         Ok(rows
             .iter()
             .map(|r| n(&r["match_id"]))
@@ -625,6 +688,47 @@ pub async fn get_match_compare(
         matches: totals.matches,
         small_sample: totals.matches < MIN_SAMPLE,
         metrics: metrics(me, data.duration_s, ref_minutes, &totals),
+    }))
+}
+
+/// A sua última vitória com o herói desta partida (`None`: nenhuma no histórico do deadlock-api).
+#[tauri::command]
+pub async fn get_match_last_win(
+    app: AppHandle,
+    shared: State<'_, Arc<Shared>>,
+    match_id: u64,
+) -> Result<Option<LastWin>, String> {
+    let Some(data) = load(&app, &shared, match_id).await? else {
+        return Ok(None);
+    };
+    let Some(me) = data.me() else {
+        return Ok(None);
+    };
+    let Some(account) = shared.status.lock().await.steam.account_id else {
+        return Ok(None);
+    };
+    let history = shared
+        .dapi
+        .match_history(account)
+        .await
+        .map_err(|e| e.to_string())?;
+    let Some(win_id) = last_win(&history, match_id, me.hero_id, data.start_time) else {
+        return Ok(None);
+    };
+    let Some(win) = load(&app, &shared, win_id).await? else {
+        return Ok(None);
+    };
+    let Some(w) = win.me() else {
+        return Ok(None);
+    };
+    Ok(Some(LastWin {
+        match_id: win.match_id,
+        start_time: win.start_time,
+        duration_s: win.duration_s,
+        kills: w.kills,
+        deaths: w.deaths,
+        assists: w.assists,
+        values: values(w, win.duration_s),
     }))
 }
 
@@ -921,6 +1025,27 @@ mod tests {
         // Sem amostra nenhuma: não divide por zero.
         let ms = metrics(&me_with(30_000, 6), 1800, 30.0, &HeroTotals::default());
         assert!(ms.iter().all(|m| m.avg.is_finite()));
+    }
+
+    #[test]
+    fn last_win_is_the_latest_real_win_with_the_hero() {
+        let row = |id: u64, hero: u32, start: u64, won: bool, mode: u64, dur: u64| {
+            serde_json::json!({"match_id": id, "hero_id": hero, "start_time": start, "game_mode": 1,
+                "match_mode": mode, "match_duration_s": dur, "player_team": 0,
+                "match_result": if won { 0 } else { 1 }})
+        };
+        let h = vec![
+            row(10, 7, 1000, false, 1, 1800), // a partida aberta
+            row(9, 7, 900, false, 4, 1800),   // derrota
+            row(8, 7, 800, true, 2, 1800),    // lobby privado
+            row(7, 7, 700, true, 4, 300),     // curta demais
+            row(6, 3, 650, true, 1, 1800),    // outro herói
+            row(5, 7, 600, true, 1, 1800),
+            row(4, 7, 500, true, 4, 1800),
+            row(11, 7, 1100, true, 1, 1800), // depois da partida aberta
+        ];
+        assert_eq!(last_win(&h, 10, 7, 1000), Some(5));
+        assert_eq!(last_win(&h, 10, 9, 1000), None);
     }
 
     #[test]

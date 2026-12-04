@@ -31,6 +31,10 @@ const TRIES: u32 = 3;
 /// Resposta maior que isto é recusada (nenhuma consulta do app chega perto).
 const MAX_BODY: usize = 16 * 1024 * 1024;
 
+/// Idade mínima da cópia para o "Atualizar" buscar de novo (o histórico dos amigos dos bots do
+/// deadlock-api vem da Steam na hora e tem limite de 10 por hora).
+pub const REFRESH_GAP: Duration = Duration::from_secs(60);
+
 /// Validade do cache por tipo de dado.
 #[derive(Clone, Copy)]
 pub enum Ttl {
@@ -104,9 +108,27 @@ impl Dapi {
         serde_json::from_slice(&bytes).map_err(|e| Error::Parse(e.to_string()))
     }
 
+    /// Como [`Dapi::get`], mas só aceita a cópia do cache com menos de [`REFRESH_GAP`]: o botão
+    /// "Atualizar" pede de novo sem esperar a validade, e cliques seguidos não viram rajada.
+    pub async fn get_refreshed<T: DeserializeOwned>(
+        &self,
+        path_and_query: &str,
+    ) -> Result<T, Error> {
+        let bytes = self.get_bytes_within(path_and_query, REFRESH_GAP).await?;
+        serde_json::from_slice(&bytes).map_err(|e| Error::Parse(e.to_string()))
+    }
+
     async fn get_bytes(&self, path_and_query: &str, ttl: Ttl) -> Result<Vec<u8>, Error> {
+        self.get_bytes_within(path_and_query, ttl.duration()).await
+    }
+
+    async fn get_bytes_within(
+        &self,
+        path_and_query: &str,
+        max_age: Duration,
+    ) -> Result<Vec<u8>, Error> {
         let file = self.cache_file(path_and_query);
-        if let Some(bytes) = read_fresh(&file, ttl.duration()) {
+        if let Some(bytes) = read_fresh(&file, max_age) {
             return Ok(bytes);
         }
         match self.fetch(path_and_query).await {
@@ -169,6 +191,12 @@ impl Dapi {
         Err(err)
     }
 
+    /// Guarda no cache por URL uma resposta buscada com [`Dapi::fetch`] (quem buscou o dado de agora
+    /// deixa a cópia para as telas).
+    pub(crate) fn store(&self, path_and_query: &str, bytes: &[u8]) {
+        let _ = crate::util::write_atomic(&self.cache_file(path_and_query), bytes);
+    }
+
     fn cache_file(&self, path_and_query: &str) -> PathBuf {
         let mut h = DefaultHasher::new();
         path_and_query.hash(&mut h);
@@ -226,10 +254,28 @@ impl Dapi {
 
     // ---- Jogador ----
 
+    /// Dado do jogador: do cache (10 min) ou, com `refresh`, de novo ([`Dapi::get_refreshed`]).
+    async fn player_get<T: DeserializeOwned>(&self, path: &str, refresh: bool) -> Result<T, Error> {
+        if refresh {
+            self.get_refreshed(path).await
+        } else {
+            self.get(path, Ttl::Player).await
+        }
+    }
+
     /// Elo atual (da última ranqueada). `None` para jogador protegido ou sem ranqueada.
     pub async fn player_rank(&self, account_id: u32) -> Result<Option<Value>, Error> {
+        self.player_rank_in(account_id, false).await
+    }
+
+    /// [`Dapi::player_rank`]; com `refresh`, sem esperar a validade do cache.
+    pub async fn player_rank_in(
+        &self,
+        account_id: u32,
+        refresh: bool,
+    ) -> Result<Option<Value>, Error> {
         match self
-            .get(&format!("/v1/players/{account_id}/rank"), Ttl::Player)
+            .player_get(&format!("/v1/players/{account_id}/rank"), refresh)
             .await
         {
             Ok(v) => Ok(Some(v)),
@@ -240,11 +286,18 @@ impl Dapi {
 
     /// Histórico de partidas (o que o deadlock-api já tem; sem `force_refetch`).
     pub async fn match_history(&self, account_id: u32) -> Result<Vec<Value>, Error> {
+        self.match_history_in(account_id, false).await
+    }
+
+    /// [`Dapi::match_history`]; com `refresh`, sem esperar a validade do cache. Para quem não é amigo
+    /// de um bot do deadlock-api, partida nova só aparece quando eles a coletam (alguns minutos).
+    pub async fn match_history_in(
+        &self,
+        account_id: u32,
+        refresh: bool,
+    ) -> Result<Vec<Value>, Error> {
         match self
-            .get(
-                &format!("/v1/players/{account_id}/match-history"),
-                Ttl::Player,
-            )
+            .player_get(&format!("/v1/players/{account_id}/match-history"), refresh)
             .await
         {
             Ok(v) => Ok(v),
@@ -282,6 +335,32 @@ pub enum GameMode {
     /// Street Brawl: 4 × 4, partidas de ~15 min (Σ`matches` do `hero-stats` / `total_matches` do
     /// `game-stats` ≈ 8 em 2026-12-03).
     StreetBrawl,
+}
+
+/// Fila das partidas do próprio jogador (Início e Perfil): todas, só ranqueadas, só casuais (sem
+/// ranque) ou Street Brawl. No histórico: `game_mode` 1 = normal, 4 = Street Brawl; `match_mode`
+/// 1 = sem ranque, 4 = ranqueada (2 = lobby privado, que só entra em "todas").
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, serde::Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Queue {
+    #[default]
+    All,
+    Ranked,
+    Casual,
+    StreetBrawl,
+}
+
+impl Queue {
+    /// Parâmetros de `/v1/players/hero-stats`. "Todas" não leva nada: o padrão deles (ranqueada e sem
+    /// ranque do modo normal), a mesma URL de antes.
+    pub fn params(self) -> &'static [(&'static str, &'static str)] {
+        match self {
+            Queue::All => &[],
+            Queue::Ranked => &[("match_mode", "ranked")],
+            Queue::Casual => &[("match_mode", "unranked")],
+            Queue::StreetBrawl => &[("game_mode", "street_brawl")],
+        }
+    }
 }
 
 /// Filtro das estatísticas: elo (média do lobby) e modo de jogo.
@@ -476,6 +555,16 @@ mod tests {
         assert_eq!(
             serde_json::to_string(&GameMode::StreetBrawl).unwrap(),
             "\"street_brawl\""
+        );
+    }
+
+    #[test]
+    fn queue_params() {
+        assert!(Queue::All.params().is_empty());
+        assert_eq!(Queue::Casual.params(), &[("match_mode", "unranked")]);
+        assert_eq!(
+            serde_json::from_str::<Queue>("\"street_brawl\"").unwrap(),
+            Queue::StreetBrawl
         );
     }
 

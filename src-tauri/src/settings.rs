@@ -27,6 +27,8 @@ pub struct Settings {
     pub overlay: crate::overlay::OverlaySettings,
     /// Modo das estatísticas (Heróis, Confrontos, Builds): normal ou Street Brawl.
     pub game_mode: crate::dapi::GameMode,
+    /// Fila das suas partidas no Início e no Perfil (todas, ranqueadas, casuais ou Street Brawl).
+    pub queue: crate::dapi::Queue,
 }
 
 impl Default for Settings {
@@ -42,6 +44,7 @@ impl Default for Settings {
             theme_size: None,
             overlay: Default::default(),
             game_mode: Default::default(),
+            queue: Default::default(),
         }
     }
 }
@@ -108,6 +111,9 @@ mod tests {
         assert_eq!(s.game_mode, crate::dapi::GameMode::Normal);
         let s: Settings = serde_json::from_str(r#"{"gameMode": "street_brawl"}"#).unwrap();
         assert_eq!(s.game_mode, crate::dapi::GameMode::StreetBrawl);
+        assert_eq!(s.queue, crate::dapi::Queue::All);
+        let s: Settings = serde_json::from_str(r#"{"queue": "ranked"}"#).unwrap();
+        assert_eq!(s.queue, crate::dapi::Queue::Ranked);
     }
 
     #[test]
