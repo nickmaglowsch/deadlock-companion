@@ -2,12 +2,13 @@
   // Janela do overlay na partida: transparente, por cima do jogo e clique-através (`overlay.rs`).
   // Mostra o herói, a fase, um relógio estimado (desde `GameInProgress` no console) e a checklist
   // da build: os itens mais comprados da fase atual e da próxima, com o win rate. Nada é lido do
-  // jogo além do console (`gamelog.rs`); almas e itens comprados não são conhecidos.
+  // jogo além do console (`gamelog.rs`); almas e itens comprados não são conhecidos. Em cima, os
+  // timers manuais (`timers.rs`): urna, acampamentos e Mid Boss, marcados por tecla pelo jogador.
   import { onMount } from "svelte";
   import { api, pct, winRate, type Hero, type Rank } from "$lib/api";
   import { setLocale, t } from "$lib/i18n/index.svelte";
   import { devBrowser, preview } from "$lib/env";
-  import { clock, currentPhase, gamelog, type GameState, type OverlayBuild } from "./api";
+  import { clock, currentPhase, gamelog, timers, TIMER_READY_MS, type GameState, type OverlayBuild, type Timer } from "./api";
 
   let game = $state<GameState | null>(null);
   let visible = $state(true);
@@ -16,6 +17,7 @@
   let heroes = $state.raw<Hero[]>([]);
   let ranks = $state.raw<Rank[]>([]);
   let now = $state(Date.now());
+  let running = $state.raw<Timer[]>([]);
 
   onMount(() => {
     if (devBrowser || preview) document.documentElement.classList.add("overlay-dev");
@@ -31,16 +33,19 @@
     }, () => {});
     gamelog.state().then((s) => void (game ??= s), () => {});
     gamelog.visible().then((v) => (visible = v), () => {});
+    timers.list().then((l) => (running = l), () => {});
     const uns = [
       gamelog.onState((s) => (game = s)),
       gamelog.onVisible((v) => (visible = v)),
+      timers.onChange((l) => (running = l)),
       api.onStatus((s) => {
         if (s.locale === locale) return;
         locale = s.locale;
         void setLocale(s.locale).then(loadNames);
       }),
     ];
-    const timer = setInterval(() => (now = Date.now()), 1000);
+    // Quatro vezes por segundo: as contagens dos timers viram o segundo na hora certa.
+    const timer = setInterval(() => (now = Date.now()), 250);
     return () => {
       clearInterval(timer);
       uns.forEach((u) => u.then((f) => f()));
@@ -61,12 +66,27 @@
   const cur = $derived(currentPhase(phases, elapsed));
   const shown = $derived(phases.slice(cur, cur + 2));
   const rank = $derived(ranks.find((r) => r.tier === build?.rankTier));
+  const counting = $derived(running.filter((x) => now < x.ends + TIMER_READY_MS));
   const range = (p: { fromS: number; toS: number | null }) =>
     p.toS == null ? t("overlay.rangeLate", { from: p.fromS / 60 }) : t("overlay.range", { from: p.fromS / 60, to: p.toS / 60 });
 </script>
 
 {#if game?.inMatch || devBrowser || preview}
-  <aside class="panel" class:hidden={!visible} data-ui="o-build">
+  <div class="stack" class:hidden={!visible}>
+  {#if counting.length}
+    <aside class="panel timers" data-ui="o-timers">
+      <ul>
+        {#each counting as x (x.id)}
+          {@const left = Math.ceil((x.ends - now) / 1000)}
+          <li class:ready={left <= 0}>
+            <span class="name">{t(`overlay.timers.kind.${x.kind}`)}</span>
+            <b>{left > 0 ? clock(left) : t("overlay.timers.ready")}</b>
+          </li>
+        {/each}
+      </ul>
+    </aside>
+  {/if}
+  <aside class="panel" data-ui="o-build">
     <header>
       {#if hero?.icon}<img class="hero" src={hero.icon} alt="" />{/if}
       <div class="who">
@@ -104,21 +124,22 @@
       <footer>{t("overlay.scope", { rank: rank?.name ?? String(build?.rankTier ?? "") })}</footer>
     {/if}
   </aside>
+  </div>
 {/if}
 
 <style>
   :global(html.overlay.overlay-dev body) { background: radial-gradient(ellipse at 30% 40%, #3a3f2e 0%, #1b1e16 45%, #0b0c09 100%); min-height: 100vh; }
   :global(html.overlay body) { overflow: hidden; }
+  .stack { --k: var(--o-scale, 1); position: fixed; inset-inline-end: 1.2vw; top: 24vh; display: grid; gap: calc(6px * var(--k)); width: calc(232px * var(--k)); pointer-events: none; }
+  .stack.hidden { visibility: hidden; }
   .panel {
     --k: var(--o-scale, 1);
-    position: fixed; inset-inline-end: 1.2vw; top: 24vh; width: calc(232px * var(--k));
     padding: calc(8px * var(--k)) calc(10px * var(--k));
     font-family: var(--o-font); font-weight: var(--o-weight); font-size: calc(12px * var(--k)); line-height: 1.3; color: var(--o-text);
     background: color-mix(in srgb, var(--o-bg) calc(84% * var(--o-op, 1)), transparent);
     border: var(--o-bw) solid var(--o-border); border-radius: var(--o-r); box-shadow: var(--o-shadow);
     pointer-events: none; user-select: none;
   }
-  .panel.hidden { visibility: hidden; }
   header { display: flex; align-items: center; gap: calc(8px * var(--k)); padding-bottom: calc(6px * var(--k)); border-bottom: 1px solid color-mix(in srgb, var(--o-border) 60%, transparent); }
   .hero { width: calc(30px * var(--k)); height: calc(30px * var(--k)); border-radius: 50%; object-fit: cover; border: 1px solid var(--o-accent); }
   .who { display: grid; min-width: 0; flex: 1; }
@@ -141,4 +162,9 @@
   .down { color: var(--o-bad); }
   .note { margin: calc(6px * var(--k)) 0 0; color: var(--o-muted); }
   footer { margin-top: calc(6px * var(--k)); font-size: 0.78em; color: var(--o-muted); }
+  .timers { padding-block: calc(5px * var(--k)); }
+  .timers li { grid-template-columns: 1fr auto; }
+  .timers b { font-size: 1.1em; font-variant-numeric: tabular-nums; }
+  .timers li.ready b { color: var(--o-good); }
+  .timers li.ready .name { color: var(--o-accent); }
 </style>
