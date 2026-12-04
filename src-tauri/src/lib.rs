@@ -16,6 +16,7 @@ pub mod settings;
 pub mod steam;
 pub mod store;
 pub mod themes;
+pub mod timers;
 pub mod update;
 pub mod util;
 
@@ -273,6 +274,7 @@ pub fn run() {
             gamelog::get_game_state,
             overlay::overlay_visible,
             overlay::overlay_build,
+            timers::overlay_timers,
             profile::get_profile,
             profile::get_profile_heroes,
             profile::get_profile_vs_next,

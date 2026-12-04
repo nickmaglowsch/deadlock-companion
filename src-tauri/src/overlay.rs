@@ -28,6 +28,8 @@ pub const VISIBLE_EVENT: &str = "overlay-visible";
 pub struct OverlaySettings {
     /// Liga o overlay na partida. Desligado até ser testado no jogo.
     pub enabled: bool,
+    /// Timers manuais (urna, acampamentos, Mid Boss), marcados por tecla (`timers.rs`).
+    pub timers: crate::timers::TimerSettings,
 }
 
 /// Área de desenho da janela do jogo, em pixels físicos da tela.
@@ -157,6 +159,13 @@ mod win {
         hwnd
     }
 
+    /// O jogo está em primeiro plano.
+    pub fn foreground() -> bool {
+        let hwnd = find();
+        // SAFETY: só compara a janela em primeiro plano com a do jogo.
+        !hwnd.is_null() && unsafe { GetForegroundWindow() } == hwnd
+    }
+
     /// Área de desenho da janela do jogo.
     pub fn game_rect() -> Option<GameRect> {
         let hwnd = find();
@@ -200,6 +209,14 @@ mod win {
     pub fn game_rect() -> Option<super::GameRect> {
         None
     }
+    pub fn foreground() -> bool {
+        false
+    }
+}
+
+/// O jogo está em primeiro plano (as teclas dos timers só contam assim).
+pub fn game_in_foreground() -> bool {
+    win::foreground()
 }
 
 /// Onde a janela está e o que a página mostra.
@@ -263,7 +280,13 @@ fn close_window(app: &AppHandle) {
 
 /// Uma volta do laço do `gamelog`: abre, move, esvazia ou fecha a janela. `true` = overlay ativo
 /// (o laço confere a janela do jogo mais vezes).
-pub async fn tick(app: &AppHandle, enabled: bool, state: &GameState) -> bool {
+pub async fn tick(app: &AppHandle, settings: &OverlaySettings, state: &GameState) -> bool {
+    let enabled = settings.enabled;
+    crate::timers::tick(
+        app,
+        &settings.timers,
+        enabled && state.in_match && settings.timers.enabled,
+    );
     if !(enabled && state.in_match) {
         let had = std::mem::take(&mut *placed()).rect.is_some();
         if had || app.get_webview_window(LABEL).is_some() {

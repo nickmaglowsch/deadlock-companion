@@ -1,7 +1,8 @@
 // Dados de exemplo do overlay para o navegador (`?overlay=1`). Números inventados.
-// `?fase=matchIntro` muda a fase; `?jogo=1` faz o console aparecer como ativo nas configurações.
+// `?fase=matchIntro` muda a fase; `?jogo=1` faz o console aparecer como ativo nas configurações;
+// `?timers=0` tira os timers manuais.
 import { query } from "$lib/env";
-import type { BuildItem, GameState, OverlayBuild, Phase } from "./api";
+import { timerSeconds, type BuildItem, type GameState, type OverlayBuild, type Phase, type Timer, type TimerKind } from "./api";
 
 const IMG = "https://assets-bucket.deadlock-api.com/assets-api-res/images/items";
 
@@ -48,9 +49,24 @@ const state = (): GameState => ({
   log: query.get("jogo") === "1" ? "active" : query.has("overlay") ? "active" : "found",
 });
 
+// Timers manuais: começaram há `ago` segundos (o Mid Boss já voltou e mostra "pronto").
+const opened = Date.now();
+const timer = (id: number, kind: TimerKind, ago: number, kill = 0): Timer => {
+  const started = opened - ago * 1000;
+  return { id, kind, started, ends: started + timerSeconds(kind, kill) * 1000, kill };
+};
+const timers = (): Timer[] =>
+  query.get("timers") === "0" ? [] : [
+    timer(1, "midBoss", 425, 1),
+    timer(2, "mediumCamp", 240),
+    timer(3, "urn", 170),
+    timer(4, "largeCamp", 75),
+  ].sort((a, b) => a.ends - b.ends);
+
 export function overlayMock(cmd: string, args: Record<string, unknown>): unknown {
   if (cmd === "get_game_state") return state();
   if (cmd === "overlay_visible") return true;
+  if (cmd === "overlay_timers") return timers();
   if (cmd === "overlay_build") return build(args.heroId as number);
   return undefined;
 }
