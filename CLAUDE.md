@@ -21,6 +21,7 @@ i18n, atualizador e CI vieram de lá. O plano por fases está em [PLAN.md](PLAN.
 | Perfil: seus heróis, evolução do elo (`profile.json`), você contra o próximo elo, percentil | `profile.rs` | `views/Profile.svelte`, `views/profile/` |
 | Estado do jogo pelo `console.log` (`-condebug`) e overlay (beta, desligado por padrão) | `gamelog.rs`, `overlay.rs` | `lib/overlay/` |
 | Timers manuais no overlay (urna, acampamentos, Mid Boss; tecla F8–F11, desligados por padrão) | `timers.rs` | `lib/overlay/` |
+| Configurações no formato do lobby-companion: categorias num menu ao lado, linhas com interruptor, timers em cartões; grava a cada mudança (sem "Salvar") | `settings.rs` | `views/parts/Settings{Dialog,Form,Row}.svelte`, `lib/overlay/OverlaySettings.svelte` |
 | Estúdio de temas (janela à parte: cores, fontes, fundos e CSS com prévia ao vivo das telas, salvar, código `LCT1.`, exportar/importar). Abre pelas configurações e pela bandeja. A loja da comunidade está escondida | `themes.rs` (`open_studio`) | `lib/studio/`, `lib/theme/` |
 
 ## Regras (obrigatórias)
@@ -86,6 +87,8 @@ i18n, atualizador e CI vieram de lá. O plano por fases está em [PLAN.md](PLAN.
   `src/lib/views/<Tela>.svelte`; dados de exemplo para o navegador num `src/lib/<recurso>/mock.ts`, ligado no
   `mock()` de `src/lib/mock.ts` por um `if (cmd …)` no começo.
 - Traduções com prefixo próprio (`builds.*`, `match.*`…), nos 22 arquivos.
+- Configuração nova: uma `SettingsRow` (título, descrição e o controle) na categoria certa de `views/parts/SettingsForm.svelte`;
+  recurso do overlay com liga/desliga próprio: um cartão na grade de `overlay/OverlaySettings.svelte`.
 - Tela nova: um `?tela=`/parâmetro que o mock entenda e uma entrada em `src/lib/studio/screens.ts` (prévia no estúdio);
   variável nova do tema (`var(--…)`) numa tela: o campo em `src/lib/studio/fields.ts`.
 - PR por recurso, a partir da `main`; o CI (`ci.yml`) tem que passar.
@@ -118,7 +121,7 @@ npm run dev                  # só a UI no navegador, com dados de src/lib/mock.
                              # ?brawl=1 abre no modo Street Brawl
                              # ?estudio=1 o estúdio de temas (temas salvos no localStorage) · ?tema=<id> outro tema
                              # ?tela=herois|builds|confrontos|perfil · &aba=scoreboard (com ?partida=1)
-                             # ?dialogo=config as configurações · ?update=1 o aviso de versão nova
+                             # ?dialogo=config as configurações (&secao=app|dados|partida|overlay|sobre) · ?update=1 o aviso de versão nova
 npm run check && npm run build
 cd src-tauri && cargo test && cargo clippy --all-targets -- -D warnings
 cargo run -- --diag          # Steam (conta, jogo aberto, idioma, pasta), heróis, estatística (e a do Street Brawl) e o seu elo/histórico
