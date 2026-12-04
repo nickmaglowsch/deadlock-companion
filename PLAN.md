@@ -152,7 +152,8 @@ As builds ficam no Game Coordinator, com uma cópia local em
 - **Falta conferir no jogo:**
   - colar o código de build;
   - jogar uma partida com `-condebug` para o estado do jogo, o overlay e a abertura automática.
-- **Falta fazer:** "Minhas builds" (variações salvas por herói), gravar em "Minhas builds" (nível 2), scout, timers manuais, Street Brawl, estúdio de temas.
+  - os timers manuais do overlay (`timers.rs`): a tecla com o jogo em foco e os tempos de volta.
+- **Falta fazer:** "Minhas builds" (variações salvas por herói), gravar em "Minhas builds" (nível 2), scout, Street Brawl, estúdio de temas.
 
 ## 7. Fases
 

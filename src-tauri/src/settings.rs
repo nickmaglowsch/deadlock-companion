@@ -59,6 +59,7 @@ impl Settings {
     pub fn clamp(&mut self) {
         self.rank_tier = self.rank_tier.min(11);
         self.days = self.days.clamp(1, 90);
+        self.overlay.timers.keys.clamp();
     }
 
     /// Tamanho da janela: (largura, altura, largura mínima, altura mínima).

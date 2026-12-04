@@ -3,6 +3,7 @@ import type { Hero, HeroStat, Player, Rank, Settings, Status } from "./api";
 import { query } from "./env";
 import { mockMeta } from "./meta/mock";
 import { overlayMock } from "./overlay/mock";
+import { DEFAULT_TIMERS } from "./overlay/api";
 import { mockProfile } from "./profile/mock";
 import { mockMatch } from "./match/mock";
 import { mockBuilds } from "./builds/mock";
@@ -28,7 +29,7 @@ const heroStats: HeroStat[] = heroes.map((h, i) => {
 });
 
 const settings: Settings = {
-  rankTier: 6, days: 14, postGame: true, checkUpdates: true, language: "", clientLocale: "pt_BR", theme: "noir", themeSize: null, overlay: { enabled: false },
+  rankTier: 6, days: 14, postGame: true, checkUpdates: true, language: "", clientLocale: "pt_BR", theme: "noir", themeSize: null, overlay: { enabled: false, timers: structuredClone(DEFAULT_TIMERS) },
 };
 
 const status = (): Status => ({

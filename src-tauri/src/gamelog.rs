@@ -595,8 +595,8 @@ pub async fn watcher(app: AppHandle) {
             let _ = app.emit(EVENT, &state);
             last = Some(state.clone());
         }
-        let enabled = shared.settings.lock().await.overlay.enabled;
-        let overlay = crate::overlay::tick(&app, enabled, &state).await;
+        let settings = shared.settings.lock().await.overlay.clone();
+        let overlay = crate::overlay::tick(&app, &settings, &state).await;
         tokio::time::sleep(if overlay {
             POLL_OVERLAY
         } else if running {
