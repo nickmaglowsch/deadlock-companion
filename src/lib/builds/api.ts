@@ -50,6 +50,8 @@ export interface HeroBuilds {
   suggested: Suggested[];
   community: CommunityBuild[];
   communityOk: boolean;
+  /** Modo das estatísticas: no Street Brawl, sem elo, sem WPA e fases de 0–5, 5–10 e 10+ min. */
+  mode: "normal" | "street_brawl";
 }
 
 export const buildsApi = {

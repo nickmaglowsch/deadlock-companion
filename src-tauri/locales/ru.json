@@ -22,5 +22,6 @@
   "builds.annotationWr": "WR {wr} · пик {pick}",
   "builds.annotationWpa": "WPA {wpa} · пик {pick}",
   "builds.buildName": "{hero} · Companion ({metric})",
+  "mode.buildDescription": "Создано Deadlock Companion по данным deadlock-api.com: предметы по фазам по {metric}, в Street Brawl (все ранги).",
   "builds.buildDescription": "Собрано Deadlock Companion по данным deadlock-api.com: предметы по фазам по {metric}, ранг {tier}+ (средний по матчу)."
 }

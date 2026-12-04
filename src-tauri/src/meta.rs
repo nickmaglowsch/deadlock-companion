@@ -2,10 +2,11 @@
 //!
 //! Tudo vem de consultas que cobrem **todos** os heróis de uma vez (uma URL por filtro, cache de 3 h
 //! em `dapi.rs`); a fatia de um herói é tirada aqui, sem uma requisição por herói.
-//! O filtro de elo é o das configurações, pela **média do lobby** (`average_badge`).
+//! O filtro de elo é o das configurações, pela **média do lobby** (`average_badge`), e o modo também
+//! (normal ou Street Brawl, que não tem elo no deadlock-api: `dapi::Scope`).
 
 use crate::app::Shared;
-use crate::dapi::{Badge, Dapi, Error, HeroStat, Ttl, query};
+use crate::dapi::{Dapi, Error, GameMode, HeroStat, Scope, Ttl, stats_query};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -46,18 +47,14 @@ pub struct SynergyRow {
 
 impl Dapi {
     /// `hero-stats` por dia (para a tendência). ~30 KB por dia do período: com 30 dias, < 1 MB.
-    pub async fn hero_stats_daily(&self, badge: Badge, days: u32) -> Result<Vec<DailyStat>, Error> {
-        let since = day_floor_ago(days).to_string();
-        let (min, max) = (badge.min.to_string(), badge.max.to_string());
+    pub async fn hero_stats_daily(&self, scope: Scope, days: u32) -> Result<Vec<DailyStat>, Error> {
         self.get(
-            &query(
+            &stats_query(
                 "/v1/analytics/hero-stats",
-                &[
-                    ("min_unix_timestamp", &since),
-                    ("min_average_badge", &min),
-                    ("max_average_badge", &max),
-                    ("bucket", "start_time_day"),
-                ],
+                &[],
+                day_floor_ago(days),
+                scope,
+                &[("bucket", "start_time_day")],
             ),
             Ttl::Stats,
         )
@@ -67,12 +64,12 @@ impl Dapi {
     /// Todos os confrontos herói × herói do filtro (~1900 linhas, ~700 KB).
     pub async fn hero_counters(
         &self,
-        badge: Badge,
+        scope: Scope,
         days: u32,
         same_lane: bool,
     ) -> Result<Vec<CounterRow>, Error> {
         self.get(
-            &pair_query("/v1/analytics/hero-counter-stats", badge, days, same_lane),
+            &pair_query("/v1/analytics/hero-counter-stats", scope, days, same_lane),
             Ttl::Stats,
         )
         .await
@@ -81,29 +78,25 @@ impl Dapi {
     /// Todas as duplas no mesmo time do filtro (~950 linhas, ~340 KB).
     pub async fn hero_synergy(
         &self,
-        badge: Badge,
+        scope: Scope,
         days: u32,
         same_lane: bool,
     ) -> Result<Vec<SynergyRow>, Error> {
         self.get(
-            &pair_query("/v1/analytics/hero-synergy-stats", badge, days, same_lane),
+            &pair_query("/v1/analytics/hero-synergy-stats", scope, days, same_lane),
             Ttl::Stats,
         )
         .await
     }
 }
 
-fn pair_query(path: &str, badge: Badge, days: u32, same_lane: bool) -> String {
-    let since = day_floor_ago(days).to_string();
-    let (min, max) = (badge.min.to_string(), badge.max.to_string());
-    query(
+fn pair_query(path: &str, scope: Scope, days: u32, same_lane: bool) -> String {
+    stats_query(
         path,
-        &[
-            ("min_unix_timestamp", &since),
-            ("min_average_badge", &min),
-            ("max_average_badge", &max),
-            ("same_lane_filter", if same_lane { "true" } else { "false" }),
-        ],
+        &[],
+        day_floor_ago(days),
+        scope,
+        &[("same_lane_filter", if same_lane { "true" } else { "false" })],
     )
 }
 
@@ -381,18 +374,18 @@ pub fn matchups(hero_id: u32, counters: &[CounterRow], synergy: &[SynergyRow]) -
 
 // ---- Comandos ----
 
-/// Elo e período das configurações (os mesmos da tela de heróis).
-async fn scope(shared: &Shared) -> (Badge, u32) {
+/// Elo, modo e período das configurações (os mesmos da tela de heróis).
+async fn scope(shared: &Shared) -> (Scope, u32) {
     let s = shared.settings.lock().await;
-    (Badge::from_tier(s.rank_tier), s.days)
+    (Scope::new(s.rank_tier, s.game_mode), s.days)
 }
 
 #[tauri::command]
 pub async fn meta_tier_list(shared: State<'_, Arc<Shared>>) -> Result<TierList, String> {
-    let (badge, days) = scope(&shared).await;
+    let (scope, days) = scope(&shared).await;
     let stats = shared
         .dapi
-        .hero_stats(badge, days)
+        .hero_stats_in(scope, days)
         .await
         .map_err(|e| e.to_string())?;
     Ok(tier_list(stats))
@@ -400,10 +393,10 @@ pub async fn meta_tier_list(shared: State<'_, Arc<Shared>>) -> Result<TierList, 
 
 #[tauri::command]
 pub async fn meta_trends(shared: State<'_, Arc<Shared>>) -> Result<Vec<Trend>, String> {
-    let (badge, days) = scope(&shared).await;
+    let (scope, days) = scope(&shared).await;
     let rows = shared
         .dapi
-        .hero_stats_daily(badge, days)
+        .hero_stats_daily(scope, days)
         .await
         .map_err(|e| e.to_string())?;
     Ok(trends(&rows))
@@ -415,15 +408,17 @@ pub async fn meta_matchups(
     hero_id: u32,
     same_lane: bool,
 ) -> Result<Matchups, String> {
-    let (badge, days) = scope(&shared).await;
+    let (scope, days) = scope(&shared).await;
+    // O filtro de lane é do modo normal (a janela o desliga no Street Brawl).
+    let same_lane = same_lane && scope.mode == GameMode::Normal;
     let counters = shared
         .dapi
-        .hero_counters(badge, days, same_lane)
+        .hero_counters(scope, days, same_lane)
         .await
         .map_err(|e| e.to_string())?;
     let synergy = shared
         .dapi
-        .hero_synergy(badge, days, same_lane)
+        .hero_synergy(scope, days, same_lane)
         .await
         .map_err(|e| e.to_string())?;
     Ok(matchups(hero_id, &counters, &synergy))
@@ -432,6 +427,7 @@ pub async fn meta_matchups(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::dapi::Badge;
 
     fn stat(hero_id: u32, wins: u64, matches: u64) -> HeroStat {
         HeroStat {
@@ -600,9 +596,18 @@ mod tests {
 
     #[test]
     fn pair_queries_are_stable() {
-        let a = pair_query("/v1/x", Badge::from_tier(6), 14, true);
+        let a = pair_query("/v1/x", Scope::new(6, GameMode::Normal), 14, true);
         assert!(a.contains("min_average_badge=60&max_average_badge=116&same_lane_filter=true"));
-        assert_eq!(a, pair_query("/v1/x", Badge::from_tier(6), 14, true));
-        assert!(pair_query("/v1/x", Badge::ALL, 7, false).ends_with("same_lane_filter=false"));
+        assert_eq!(
+            a,
+            pair_query("/v1/x", Scope::new(6, GameMode::Normal), 14, true)
+        );
+        assert!(
+            pair_query("/v1/x", Scope::normal(Badge::ALL), 7, false)
+                .ends_with("same_lane_filter=false")
+        );
+        let b = pair_query("/v1/x", Scope::new(6, GameMode::StreetBrawl), 14, false);
+        assert!(b.ends_with("&game_mode=street_brawl&same_lane_filter=false"));
+        assert!(!b.contains("average_badge"));
     }
 }

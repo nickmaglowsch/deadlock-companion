@@ -22,5 +22,6 @@
   "builds.annotationWr": "WR {wr} · เลือก {pick}",
   "builds.annotationWpa": "WPA {wpa} · เลือก {pick}",
   "builds.buildName": "{hero} · Companion ({metric})",
+  "mode.buildDescription": "สร้างโดย Deadlock Companion ด้วยข้อมูลจาก deadlock-api.com: ไอเทมตามช่วงเกมตาม {metric} ใน Street Brawl (ทุกแรงก์)",
   "builds.buildDescription": "สร้างโดย Deadlock Companion จากข้อมูล deadlock-api.com: ไอเทมแต่ละช่วงตาม {metric} แรงก์ {tier}+ (ค่าเฉลี่ยของแมตช์)"
 }

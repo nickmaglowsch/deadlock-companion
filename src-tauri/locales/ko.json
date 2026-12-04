@@ -22,5 +22,6 @@
   "builds.annotationWr": "WR {wr} · 픽률 {pick}",
   "builds.annotationWpa": "WPA {wpa} · 픽률 {pick}",
   "builds.buildName": "{hero} · Companion ({metric})",
+  "mode.buildDescription": "Deadlock Companion이 deadlock-api.com 데이터로 만듦: {metric} 기준 단계별 아이템, Street Brawl(모든 랭크).",
   "builds.buildDescription": "Deadlock Companion이 deadlock-api.com 데이터로 만듦: {metric} 기준 단계별 아이템, 랭크 {tier}+ (경기 평균)."
 }

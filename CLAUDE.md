@@ -15,6 +15,7 @@ i18n, atualizador e CI vieram de lá. O plano por fases está em [PLAN.md](PLAN.
 | Heróis: tier list (nota S+…D por WR ajustado pela amostra, tendência) | `meta.rs` | `views/Heroes.svelte`, `lib/meta/` |
 | Builds: itens por fase (WR/WPA), habilidades, builds da comunidade, "Copiar build" | `builds.rs`, `build_code.rs` | `views/Builds.svelte`, `views/builds/`, `lib/builds/` |
 | Confrontos: counters e sinergias | `meta.rs` | `views/Matchups.svelte` |
+| Modo Normal / Street Brawl em Heróis, Confrontos e Builds (lembrado em `Settings::game_mode`) | `dapi.rs` (`GameMode`, `Scope`) | `views/parts/ModeSwitch.svelte`, `lib/mode/` |
 | Partida: resumo contra o próximo elo, placar (só heróis), gráficos, itens, mortes; abre sozinha no fim | `postgame.rs` | `views/Match.svelte`, `views/match/`, `lib/match/` |
 | Perfil: seus heróis, evolução do elo (`profile.json`), você contra o próximo elo, percentil | `profile.rs` | `views/Profile.svelte`, `views/profile/` |
 | Estado do jogo pelo `console.log` (`-condebug`) e overlay (beta, desligado por padrão) | `gamelog.rs`, `overlay.rs` | `lib/overlay/` |
@@ -33,6 +34,10 @@ i18n, atualizador e CI vieram de lá. O plano por fases está em [PLAN.md](PLAN.
   sem quebrar a tela. Só vai o que a consulta precisa: herói, filtros e o account id do próprio jogador.
 - **Elo nas estatísticas** é a **média do lobby** (`average_badge` 0–116: dezena = tier 0–11, unidade = divisão). Dizer isso
   na interface sempre que houver filtro de elo.
+- **Street Brawl** (`game_mode=street_brawl`, via `dapi::Scope`): **sem** filtro de elo (o deadlock-api responde 400 a
+  `min/max_average_badge` nesse modo; a interface diz "todos os elos") e **sem WPA** (`item-wpa-stats` não tem
+  `game_mode`: o botão fica desligado, nunca mostrar o WPA do normal como se fosse do Street Brawl). No modo normal a URL não
+  leva `game_mode` (é o padrão), então o cache de antes continua valendo.
 - **Abertura automática da partida** (`postgame.rs`): só com o jogo fechado ou, com o `-condebug` ativo, fora de uma
   partida; nunca por cima do jogo. **Overlay:** janela transparente que deixa o clique passar, só em partida e com o jogo
   em primeiro plano; exige "Janela sem bordas"; nunca toca no processo do jogo.
@@ -64,6 +69,10 @@ i18n, atualizador e CI vieram de lá. O plano por fases está em [PLAN.md](PLAN.
 - `GET /v1/analytics/hero-stats?min_unix_timestamp=&min_average_badge=&max_average_badge=`: uma linha por herói
   (`hero_id, wins, losses, matches, total_kills, total_deaths, total_assists, total_net_worth…`). Cada partida soma
   12 linhas (6 por time), então escolha = 12 × matches / Σmatches.
+- Street Brawl (`game_mode=street_brawl`): 4 × 4 (Σ`matches` do `hero-stats` / `total_matches` do `game-stats` ≈ 8,
+  então escolha = 8 × matches / Σmatches), partidas de ~15 min (por isso as fases da build são 0–5, 5–10 e 10+ min).
+  ~800 mil partidas em 14 dias; `bucket=avg_badge` devolve tudo no balde 0. `hero-stats`, `item-stats`,
+  `ability-order-stats`, `hero-counter-stats` e `hero-synergy-stats` aceitam o modo; `item-wpa-stats` e `/v1/builds` não.
 - `GET /v1/players/{id}/rank` → `{badge, rank, subrank, last_match}` (badge 0 = sem ranqueada recente).
 - `GET /v1/players/{id}/match-history` → `match_id, hero_id, start_time, match_duration_s, match_result` (time vencedor),
   `player_team, player_kills/deaths/assists, net_worth, last_hits…`. Vitória = `match_result == player_team`.
@@ -79,9 +88,10 @@ npm run dev                  # só a UI no navegador, com dados de src/lib/mock.
                              # ?lang=ja_JP outro idioma · ?semconta=1 sem conta da Steam · ?jogo=1 Deadlock aberto
                              # ?janela=1 mostra os botões da janela · ?partida=1 a tela da partida
                              # ?overlay=1 o overlay (&fase=matchIntro) · ?protegido=1 / ?semelo=1 no perfil
+                             # ?brawl=1 abre no modo Street Brawl
 npm run check && npm run build
 cd src-tauri && cargo test && cargo clippy --all-targets -- -D warnings
-cargo run -- --diag          # Steam (conta, jogo aberto, idioma, pasta), heróis, estatística e o seu elo/histórico
-cargo run -- --build-code infernus [wr|wpa]   # build sugerida e o código para "Colar build" no jogo
+cargo run -- --diag          # Steam (conta, jogo aberto, idioma, pasta), heróis, estatística (e a do Street Brawl) e o seu elo/histórico
+cargo run -- --build-code infernus [wr|wpa] [brawl]   # build sugerida e o código para "Colar build" no jogo
 cargo run -- --gamelog [console.log]          # estados da partida lidos do console (-condebug)
 ```

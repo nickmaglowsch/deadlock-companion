@@ -25,6 +25,8 @@ export interface Settings {
   themeSize: [number, number] | null;
   /** Overlay na partida (`overlay.rs`). */
   overlay: { enabled: boolean };
+  /** Modo das estatísticas (`dapi::GameMode`; `$lib/mode/mode`). */
+  gameMode: "normal" | "street_brawl";
 }
 
 export interface Hero {

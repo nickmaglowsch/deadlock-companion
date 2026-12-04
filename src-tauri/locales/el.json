@@ -22,5 +22,6 @@
   "builds.annotationWr": "WR {wr} · επιλογή {pick}",
   "builds.annotationWpa": "WPA {wpa} · επιλογή {pick}",
   "builds.buildName": "{hero} · Companion ({metric})",
+  "mode.buildDescription": "Δημιουργήθηκε από το Deadlock Companion με δεδομένα του deadlock-api.com: αντικείμενα ανά φάση κατά {metric}, στο Street Brawl (όλες οι κατατάξεις).",
   "builds.buildDescription": "Από το Deadlock Companion με δεδομένα του deadlock-api.com: αντικείμενα ανά φάση κατά {metric}, κατάταξη {tier}+ (μέσος όρος αγώνα)."
 }

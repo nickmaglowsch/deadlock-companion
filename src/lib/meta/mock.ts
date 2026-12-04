@@ -4,10 +4,10 @@ import type { Grade, Matchups, Pair, TierList, Trend } from "./api";
 const IDS = [1, 2, 3, 4, 5, 6, 7, 8];
 const GRADES: Grade[] = ["S+", "S", "A", "A", "B", "C", "C", "D"];
 
-function tierList(): TierList {
-  // WR decrescente com a posição; a nota acompanha.
-  const rows = IDS.map((heroId, i) => {
-    const matches = 30_000 + ((i * 7919) % 25_000);
+function tierList(brawl = false): TierList {
+  // WR decrescente com a posição; a nota acompanha. No Street Brawl (`?brawl=1`), outra ordem e mais partidas.
+  const rows = (brawl ? [...IDS].reverse() : IDS).map((heroId, i) => {
+    const matches = (30_000 + ((i * 7919) % 25_000)) * (brawl ? 4 : 1);
     const wr = 0.555 - i * 0.013;
     const wins = Math.round(matches * wr);
     return {
@@ -38,14 +38,15 @@ function side(hero: number, salt: number, base: number): { base: number; pairs: 
   return { base, pairs: pairs.sort((a, b) => b.delta - a.delta) };
 }
 
-function matchups(heroId: number, sameLane: boolean): Matchups {
-  const base = 50 + ((heroId * 3) % 7) - 3;
+function matchups(heroId: number, sameLane: boolean, brawl = false): Matchups {
+  const base = 50 + ((heroId * 3) % 7) - 3 + (brawl ? 2.5 : 0);
   return { heroId, enemies: side(heroId, sameLane ? 1 : 0, base), allies: side(heroId, sameLane ? 5 : 3, base + 0.4) };
 }
 
 export function mockMeta(cmd: string, args: Record<string, unknown>): unknown {
-  if (cmd === "meta_tier_list") return tierList();
+  const brawl = args.gameMode === "street_brawl";
+  if (cmd === "meta_tier_list") return tierList(brawl);
   if (cmd === "meta_trends") return trends();
-  if (cmd === "meta_matchups") return matchups(Number(args.heroId), Boolean(args.sameLane));
+  if (cmd === "meta_matchups") return matchups(Number(args.heroId), Boolean(args.sameLane), brawl);
   return undefined;
 }

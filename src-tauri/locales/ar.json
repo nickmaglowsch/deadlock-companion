@@ -22,5 +22,6 @@
   "builds.annotationWr": "WR {wr} · اختيار {pick}",
   "builds.annotationWpa": "WPA {wpa} · اختيار {pick}",
   "builds.buildName": "{hero} · Companion ({metric})",
+  "mode.buildDescription": "أنشأها Deadlock Companion ببيانات deadlock-api.com: العناصر حسب المرحلة وفق {metric}، في Street Brawl (كل الرتب).",
   "builds.buildDescription": "أنشأها Deadlock Companion ببيانات deadlock-api.com: عناصر لكل مرحلة حسب {metric}، الرتبة {tier}+ (متوسط المباراة)."
 }

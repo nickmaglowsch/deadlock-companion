@@ -25,6 +25,8 @@ pub struct Settings {
     /// Overlay na partida (`overlay.rs`); arquivos antigos não têm: desligado.
     #[serde(default)]
     pub overlay: crate::overlay::OverlaySettings,
+    /// Modo das estatísticas (Heróis, Confrontos, Builds): normal ou Street Brawl.
+    pub game_mode: crate::dapi::GameMode,
 }
 
 impl Default for Settings {
@@ -39,6 +41,7 @@ impl Default for Settings {
             theme: crate::themes::DEFAULT.into(),
             theme_size: None,
             overlay: Default::default(),
+            game_mode: Default::default(),
         }
     }
 }
@@ -101,6 +104,9 @@ mod tests {
         assert!(s.check_updates && s.post_game);
         assert_eq!((s.theme.as_str(), s.theme_size), ("noir", None));
         assert_eq!(s.language, "");
+        assert_eq!(s.game_mode, crate::dapi::GameMode::Normal);
+        let s: Settings = serde_json::from_str(r#"{"gameMode": "street_brawl"}"#).unwrap();
+        assert_eq!(s.game_mode, crate::dapi::GameMode::StreetBrawl);
     }
 
     #[test]

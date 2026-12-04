@@ -8,6 +8,8 @@
   import { lower, pts, t } from "$lib/i18n/index.svelte";
   import { metaApi, type Matchups, type Pair } from "$lib/meta/api";
   import { metaState } from "$lib/meta/state.svelte";
+  import { isBrawl, scopeHint, scopeText } from "$lib/mode/mode";
+  import ModeSwitch from "./parts/ModeSwitch.svelte";
 
   /** Quantos heróis em cada lista. */
   const TOP = 8;
@@ -28,7 +30,8 @@
     }
     loading = true;
     try {
-      const d = await metaApi.matchups(hero, metaState.sameLane);
+      // O filtro de lane é do modo normal (no Street Brawl o backend também o ignora).
+      const d = await metaApi.matchups(hero, metaState.sameLane && !isBrawl());
       if (mine === token) data = d;
     } catch (e) {
       if (mine === token) error = String(e);
@@ -37,12 +40,13 @@
     }
   }
 
-  // Recarrega ao trocar herói, o filtro de lane, o elo ou o período.
+  // Recarrega ao trocar herói, o filtro de lane, o elo, o período ou o modo.
   $effect(() => {
     void metaState.hero;
     void metaState.sameLane;
     void app.settings?.rankTier;
     void app.settings?.days;
+    void app.settings?.gameMode;
     untrack(() => void load());
   });
 
@@ -95,11 +99,18 @@
 
 <div class="head">
   <input type="search" placeholder={t("heroes.search")} bind:value={filter} />
-  <label class="lane" title={t("meta.sameLaneHint")}>
-    <input type="checkbox" bind:checked={metaState.sameLane} />{t("meta.sameLane")}
-  </label>
-  <span class="muted scope">{t("heroes.scope", { tier: tierName, days: app.settings?.days ?? 0 })}</span>
-  <span class="muted note" title={t("heroes.badgeHint")}>ⓘ</span>
+  {#if isBrawl()}
+    <label class="lane muted" title={t("mode.sameLaneOff")}>
+      <input type="checkbox" checked={false} disabled />{t("meta.sameLane")}
+    </label>
+  {:else}
+    <label class="lane" title={t("meta.sameLaneHint")}>
+      <input type="checkbox" bind:checked={metaState.sameLane} />{t("meta.sameLane")}
+    </label>
+  {/if}
+  <ModeSwitch />
+  <span class="muted scope">{scopeText(tierName)}</span>
+  <span class="muted note" title={scopeHint()}>ⓘ</span>
 </div>
 
 <div class="grid" role="listbox" aria-label={t("heroes.hero")}>
