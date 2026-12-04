@@ -19,6 +19,7 @@ i18n, atualizador e CI vieram de lá. O plano por fases está em [PLAN.md](PLAN.
 | Partida: resumo contra o próximo elo, placar (só heróis), gráficos, itens, mortes; abre sozinha no fim | `postgame.rs` | `views/Match.svelte`, `views/match/`, `lib/match/` |
 | Perfil: seus heróis, evolução do elo (`profile.json`), você contra o próximo elo, percentil | `profile.rs` | `views/Profile.svelte`, `views/profile/` |
 | Estado do jogo pelo `console.log` (`-condebug`) e overlay (beta, desligado por padrão) | `gamelog.rs`, `overlay.rs` | `lib/overlay/` |
+| Timers manuais no overlay (urna, acampamentos, Mid Boss; tecla F8–F11, desligados por padrão) | `timers.rs` | `lib/overlay/` |
 
 ## Regras (obrigatórias)
 - **Nunca agir pelo jogador.** Nada no processo do jogo: não lê nem escreve memória, não injeta, não desenha dentro
@@ -36,7 +37,9 @@ i18n, atualizador e CI vieram de lá. O plano por fases está em [PLAN.md](PLAN.
   na interface sempre que houver filtro de elo.
 - **Abertura automática da partida** (`postgame.rs`): só com o jogo fechado ou, com o `-condebug` ativo, fora de uma
   partida; nunca por cima do jogo. **Overlay:** janela transparente que deixa o clique passar, só em partida e com o jogo
-  em primeiro plano; exige "Janela sem bordas"; nunca toca no processo do jogo.
+  em primeiro plano; exige "Janela sem bordas"; nunca toca no processo do jogo. **Timers manuais:** a tecla é lida com
+  `GetAsyncKeyState` (só o estado do teclado, com o jogo em foco); nunca mandar tecla nem registrar atalho global. Os
+  tempos vêm da deadlock.wiki, com a fonte no comentário de `timers::Kind::seconds`.
 - **Privacidade:** nenhum nome de outro jogador é salvo. Créditos ao deadlock-api.com e "não afiliado à Valve" no rodapé.
 - **Traduções:** toda chave da janela existe nos 22 arquivos de `src/lib/i18n/locales/` (o teste
   `window_translations_are_complete` confere chaves e `{params}`); as do backend em `src-tauri/locales/`.
@@ -79,7 +82,7 @@ npm run tauri dev            # app
 npm run dev                  # só a UI no navegador, com dados de src/lib/mock.ts
                              # ?lang=ja_JP outro idioma · ?semconta=1 sem conta da Steam · ?jogo=1 Deadlock aberto
                              # ?janela=1 mostra os botões da janela · ?partida=1 a tela da partida
-                             # ?overlay=1 o overlay (&fase=matchIntro) · ?protegido=1 / ?semelo=1 no perfil
+                             # ?overlay=1 o overlay (&fase=matchIntro, &timers=0) · ?protegido=1 / ?semelo=1 no perfil
 npm run check && npm run build
 cd src-tauri && cargo test && cargo clippy --all-targets -- -D warnings
 cargo run -- --diag          # Steam (conta, jogo aberto, idioma, pasta), heróis, estatística e o seu elo/histórico

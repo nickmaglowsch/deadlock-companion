@@ -36,8 +36,9 @@ ruzstd = "0.9"
 # Steam: caminho, conta ativa e jogo aberto pelo registro do Windows (só leitura).
 [target.'cfg(windows)'.dependencies]
 winreg = "0.55"
-# Overlay: só a posição e o foco da janela do jogo e a lista de processos (`overlay.rs`); a mesma do Tauri.
-windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_System_Diagnostics_ToolHelp", "Win32_UI_WindowsAndMessaging"] }
+# Overlay: só a posição e o foco da janela do jogo, a lista de processos (`overlay.rs`) e o estado
+# das teclas dos timers (`timers.rs`, `GetAsyncKeyState`, só leitura); a mesma do Tauri.
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_System_Diagnostics_ToolHelp", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_WindowsAndMessaging"] }
 # Dica de memória baixa para o WebView2 da janela escondida na bandeja (`main_window.rs`); a mesma do Tauri.
 webview2-com = "0.39"
 windows = "0.62"

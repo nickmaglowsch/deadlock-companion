@@ -2,6 +2,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { mocked } from "./env";
+import type { TimerSettings } from "./overlay/api";
 
 /** O que o app sabe da Steam agora (`app.rs` / `steam.rs`). */
 export interface Status {
@@ -23,8 +24,8 @@ export interface Settings {
   clientLocale: string;
   theme: string;
   themeSize: [number, number] | null;
-  /** Overlay na partida (`overlay.rs`). */
-  overlay: { enabled: boolean };
+  /** Overlay na partida (`overlay.rs`) e os timers manuais dele (`timers.rs`). */
+  overlay: { enabled: boolean; timers: TimerSettings };
 }
 
 export interface Hero {

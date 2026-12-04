@@ -153,7 +153,8 @@ As builds ficam no Game Coordinator, com uma cópia local em
 - **Falta conferir no jogo:**
   - colar o código de build (da sugerida, da comunidade e das "Minhas builds");
   - jogar uma partida com `-condebug` para o estado do jogo, o overlay e a abertura automática.
-- **Falta fazer:** gravar em "Minhas builds" do jogo (nível 2), escolher a ordem de habilidades no editor das "Minhas builds", scout, timers manuais, Street Brawl, estúdio de temas.
+  - os timers manuais do overlay (`timers.rs`): a tecla com o jogo em foco e os tempos de volta.
+- **Falta fazer:** gravar em "Minhas builds" do jogo (nível 2), escolher a ordem de habilidades no editor das "Minhas builds", scout, Street Brawl, estúdio de temas.
 
 ## 7. Fases
 
@@ -171,7 +172,7 @@ As builds ficam no Game Coordinator, com uma cópia local em
   - ~~Os temas oficiais ainda são os do LoL.~~ Resolvido: o tema padrão **Noir** está embutido no repo e o ícone é novo.
   - A loja de temas (temas da comunidade) ainda aponta para o `lobby-companion-themes`. Não aparece na janela enquanto o estúdio não volta.
   - O estúdio e o overlay voltam na F5.
-  - O atualizador reaproveita a chave pública do lobby-companion: o segredo de assinatura tem de ir para o repo novo.
+  - ~~O atualizador reaproveita a chave pública do lobby-companion.~~ Resolvido: chave própria do deadlock-companion (`plugins.updater.pubkey`), com a privada nos secrets `TAURI_SIGNING_PRIVATE_KEY` e `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`.
   - O SignPath precisa de um projeto novo.
 
 Plano original da F1:
