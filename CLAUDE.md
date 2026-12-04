@@ -57,7 +57,26 @@ i18n, atualizador e CI vieram de lá. O plano por fases está em [PLAN.md](PLAN.
   e só mostra os campos do formato (herdado do lobby) que mudam algo aqui (`studio/fields.ts`). O ícone (`app-icon.svg` → `npx tauri icon app-icon.svg`, depois
   copiar `128x128.png` para `src/lib/assets/logo.png` e `64x64.png` para `static/favicon.png`) é original: fechadura
   num distintivo art déco. **Nunca** usar logo, arte ou fontes da Valve; inspiração, não cópia.
-- CI exige `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`, `npm run check` e `npm run build`.
+- **Site** (`site/`, GitHub Pages pelo `pages.yml`; pedido do usuário em 2026-12-04): **segue o design system do app**,
+  o mesmo da janela. Três folhas, nesta ordem: `assets/fonts/fonts.css` (Gloock e Jost servidas daqui, nenhuma fonte ou
+  script de terceiros), `assets/noir.css` (os tokens: o `:root` que a janela aplica com o Noir, **gerado** do `noir.json`)
+  e `assets/dc.css` (as peças: cópia das comuns de `+page.svelte` — `button`, `.primary`, `.lc-card`, `.lc-seg`,
+  `.lc-stats`, `.lc-label`, títulos — e da barra do topo de `Main.svelte`). Os nomes são as variáveis do app (`--gold`,
+  `--panel`, `--r-md`, `--font-head`, `--h-case`…): **nada de cor, fonte ou raio solto** no `dc.css` nem no HTML (as
+  amostras de cor dos temas são a exceção). Exceções só do site: h1 da capa até `--t-display` e títulos de seção até
+  `--t-3xl` × 1,5. Sem outro sistema de CSS, efeito ou animação de rolagem. Mudou uma peça comum no app: mudar o `dc.css`.
+  - **Temas no site:** a seção `#temas` lista o Noir e os temas da loja (a mesma do app: `store.rs`, `BASE`; hoje o
+    `lobby-companion-themes`) e veste o **site inteiro** com o escolhido. O tema passa pelo **mesmo código do app**:
+    `assets/themes.js` é um bundle de `normalize` (`schema.ts`) + `cssFor` (`apply.ts`), feito por
+    `scripts/site-themes.mjs` (entrada `scripts/site-themes.entry.ts`). O CSS próprio do tema (`css`) não entra no site.
+    A escolha fica no `localStorage` (`dc-site-theme`, já como CSS) e o `<head>` de cada página a aplica antes de
+    desenhar; a loja só é pedida quando a seção chega perto da tela. Mudou `schema.ts`, `apply.ts` ou `noir.json`:
+    `node scripts/site-themes.mjs` e commitar os dois arquivos (o CI roda `--check` e falha se estiverem velhos).
+  - O `pages.yml` troca só os `data-release="version|date|sha256"` do `index.html` (manter esses atributos).
+    Mudança só em `site/`, `scripts/site-themes*` e `scripts/serve-site.mjs` **não gera versão** do app (`paths-ignore`
+    do `auto-release.yml`). Conferir antes do PR: `node scripts/serve-site.mjs` (http://localhost:4321).
+- CI exige `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`, `npm run check`, `npm run build`
+  e `node scripts/site-themes.mjs --check`.
 
 ## Como adicionar um recurso (vários PRs em paralelo)
 - Backend: um módulo próprio (`src-tauri/src/<recurso>.rs`); chamadas novas ao deadlock-api num `impl Dapi` dentro
@@ -105,4 +124,6 @@ cd src-tauri && cargo test && cargo clippy --all-targets -- -D warnings
 cargo run -- --diag          # Steam (conta, jogo aberto, idioma, pasta), heróis, estatística (e a do Street Brawl) e o seu elo/histórico
 cargo run -- --build-code infernus [wr|wpa] [brawl]   # build sugerida e o código para "Colar build" no jogo
 cargo run -- --gamelog [console.log]          # estados da partida lidos do console (-condebug)
+node scripts/serve-site.mjs   # o site (site/) em http://localhost:4321
+node scripts/site-themes.mjs  # refaz site/assets/themes.js e noir.css a partir do código de temas do app
 ```
