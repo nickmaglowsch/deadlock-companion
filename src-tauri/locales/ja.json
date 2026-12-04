@@ -7,6 +7,7 @@
   "update.none": "更新はありません",
   "update.failed": "更新に失敗しました: {error}",
   "tray.themeReset": "既定のテーマに戻す",
+  "tray.studio": "テーマスタジオ",
   "themes.badId": "テーマ名が無効です。",
   "themes.tooBig": "テーマが大きすぎます。",
   "store.offline": "テーマストアに接続できませんでした（{error}）。",

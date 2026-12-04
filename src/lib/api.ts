@@ -1,7 +1,7 @@
 // Ponte com o backend (comandos do Tauri). No navegador (`npm run dev`), dados de exemplo (`mock.ts`).
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
-import { mocked } from "./env";
+import { mocked, preview } from "./env";
 
 /** O que o app sabe da Steam agora (`app.rs` / `steam.rs`). */
 export interface Status {
@@ -109,6 +109,10 @@ export const api = {
   deleteTheme: (id: string) => call<void>("delete_theme", { id }),
   chooseTheme: (id: string, size: [number, number] | null) => call<void>("choose_theme", { id, size }),
   openThemesFolder: () => call<void>("open_themes_folder"),
+  /** Estúdio de temas: uma janela à parte (`themes.rs`); no navegador, outra aba com `?estudio=1`. */
+  openStudio: async () => (mocked ? void (preview || open("/?estudio=1", "_blank")) : call<void>("open_studio")),
+  /** Grava em Downloads um arquivo que o estúdio montou; devolve o caminho. */
+  saveDownload: (name: string, base64: string) => call<string>("save_download", { name, base64 }),
   onTheme: (cb: () => void) => on("theme", cb),
   storeItems: (force: boolean) => call<StoreItem[]>("store_items", { force }),
   storeTheme: (id: string) => call<unknown>("store_theme", { id }),

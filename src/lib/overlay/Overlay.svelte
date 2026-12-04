@@ -18,7 +18,8 @@
   let now = $state(Date.now());
 
   onMount(() => {
-    if (devBrowser || preview) document.documentElement.classList.add("overlay-dev");
+    // Na prévia do estúdio o cenário é do estúdio (`Frame.svelte`): o fundo de teste fica só no navegador.
+    if (devBrowser && !preview) document.documentElement.classList.add("overlay-dev");
     let locale = "";
     const loadNames = () => {
       api.heroes().then((h) => (heroes = h), () => {});

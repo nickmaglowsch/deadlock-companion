@@ -7,6 +7,7 @@
   "update.none": "没有可用更新",
   "update.failed": "更新失败: {error}",
   "tray.themeReset": "恢复默认主题",
+  "tray.studio": "主题工坊",
   "themes.badId": "主题名称无效。",
   "themes.tooBig": "主题太大。",
   "store.offline": "无法访问主题商店（{error}）。",

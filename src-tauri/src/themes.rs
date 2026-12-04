@@ -3,15 +3,17 @@
 //! carrega, porque qualquer um pode pôr um arquivo na pasta.
 
 use crate::app::Shared;
-use crate::{MAIN, settings::Settings};
+use crate::{MAIN, overlay, settings::Settings};
 use serde::Serialize;
 use serde_json::Value;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use tauri::{AppHandle, Emitter, Manager, State};
+use tauri::{AppHandle, Emitter, Manager, State, WebviewUrl, WebviewWindowBuilder};
 
 /// Tema padrão (o visual de sempre).
 pub const DEFAULT: &str = "noir";
+/// Janela do estúdio de temas (`src/lib/studio`, aberta em `/#themes`).
+pub const STUDIO: &str = "themes";
 /// Mesmo limite do `MAX_BYTES` da janela.
 const MAX_BYTES: u64 = 3_000_000;
 /// Temas lidos da pasta, no máximo.
@@ -211,7 +213,35 @@ pub fn reset(app: &AppHandle) {
 }
 
 pub(crate) fn notify(app: &AppHandle) {
-    let _ = app.emit_to(MAIN, "theme", ());
+    for label in [MAIN, overlay::LABEL, STUDIO] {
+        let _ = app.emit_to(label, "theme", ());
+    }
+}
+
+/// Janela do estúdio de temas (à parte: precisa de espaço para a prévia e os campos).
+pub fn show_studio(app: &AppHandle) {
+    let handle = app.clone();
+    let _ = app.run_on_main_thread(move || {
+        if let Some(w) = handle.get_webview_window(STUDIO) {
+            let _ = w.unminimize();
+            let _ = w.show();
+            let _ = w.set_focus();
+            return;
+        }
+        let title = format!("{} · {}", crate::APP_NAME, crate::t!("tray.studio"));
+        let _ = WebviewWindowBuilder::new(&handle, STUDIO, WebviewUrl::App("/#themes".into()))
+            .title(title)
+            .inner_size(1320.0, 820.0)
+            .min_inner_size(980.0, 620.0)
+            .build();
+    });
+}
+
+/// `async` de propósito: um comando comum roda dentro do callback da WebView que chamou, e criar
+/// outra WebView ali trava as duas (no Windows a janela nasce em `about:blank`).
+#[tauri::command]
+pub async fn open_studio(app: AppHandle) {
+    show_studio(&app);
 }
 
 #[tauri::command]

@@ -1,7 +1,7 @@
 <script lang="ts">
   // Janela principal (`$lib/views/Main.svelte`). O tema entra antes da primeira tela
-  // (`theme/apply.ts` põe as variáveis). Com `#overlay`, a janela do overlay (`$lib/overlay`).
-  // O estúdio de temas volta numa próxima fase.
+  // (`theme/apply.ts` põe as variáveis). Com `#overlay` (no navegador, `?overlay=1`), a janela do
+  // overlay (`$lib/overlay`); com `#themes` (`?estudio=1`), o estúdio de temas (`$lib/studio`).
   import type { Component } from "svelte";
   import { startTheme } from "$lib/theme/theme.svelte";
   import { screen } from "$lib/env";
@@ -11,7 +11,7 @@
   const views: Record<typeof screen, () => Promise<{ default: Component }>> = {
     main: () => import("$lib/views/Main.svelte"),
     overlay: () => import("$lib/overlay/Overlay.svelte"),
-    studio: () => import("$lib/views/Main.svelte"),
+    studio: () => import("$lib/studio/Studio.svelte"),
   };
   // Overlay: página transparente desde o primeiro quadro (a janela fica por cima do jogo).
   if (screen === "overlay") document.documentElement.classList.add("overlay");
@@ -29,6 +29,8 @@
   }
   :global(body) { margin: 0; background: var(--bg, #010a13) center / cover fixed; background-image: var(--bg-image); color: var(--text); font: var(--t-base)/1.4 var(--font); font-variant-numeric: tabular-nums; font-optical-sizing: auto; text-rendering: optimizeLegibility; }
   :global(html.overlay), :global(html.overlay body) { background: transparent; }
+  /* O overlay é transparente: numa prévia do estúdio (iframe) de outro esquema ele ganharia fundo branco. */
+  :global(html.overlay) { color-scheme: dark; }
   :global(input), :global(select), :global(textarea) { background: var(--input-bg, var(--panel)); color: var(--text); caret-color: var(--focus, var(--gold)); border: 1px solid var(--btn-border); border-radius: var(--r-sm); padding: 4px 6px; font: inherit; }
   :global(button) { background: var(--btn-bg); color: var(--text); border: 1px solid var(--btn-border); border-radius: var(--r-sm); padding: 4px 10px; font: inherit; cursor: pointer; transition: border-color var(--speed), background-color var(--speed); }
   :global(button:hover:not(:disabled)) { border-color: var(--gold); }

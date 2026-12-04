@@ -7,6 +7,7 @@
   "update.none": "brak aktualizacji",
   "update.failed": "aktualizacja nie powiodła się: {error}",
   "tray.themeReset": "Wróć do motywu domyślnego",
+  "tray.studio": "Studio motywów",
   "themes.badId": "Nieprawidłowa nazwa motywu.",
   "themes.tooBig": "Motyw jest za duży.",
   "store.offline": "Nie udało się połączyć ze sklepem motywów ({error}).",

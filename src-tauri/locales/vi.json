@@ -7,6 +7,7 @@
   "update.none": "không có bản cập nhật",
   "update.failed": "cập nhật thất bại: {error}",
   "tray.themeReset": "Về giao diện mặc định",
+  "tray.studio": "Xưởng giao diện",
   "themes.badId": "Tên giao diện không hợp lệ.",
   "themes.tooBig": "Giao diện quá lớn.",
   "store.offline": "Không truy cập được cửa hàng giao diện ({error}).",

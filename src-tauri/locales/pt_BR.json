@@ -7,6 +7,7 @@
   "update.none": "nenhuma atualização encontrada",
   "update.failed": "a atualização falhou: {error}",
   "tray.themeReset": "Voltar ao tema padrão",
+  "tray.studio": "Estúdio de temas",
   "themes.badId": "Nome de tema inválido.",
   "themes.tooBig": "O tema é grande demais.",
   "store.offline": "Não deu para acessar a loja de temas ({error}).",

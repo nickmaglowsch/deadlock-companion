@@ -8,6 +8,7 @@
   import { matchApi, type MatchData } from "$lib/match/api";
   import { clock } from "$lib/match/calc";
   import { matchView } from "$lib/match/state.svelte";
+  import { query } from "$lib/env";
   import Summary from "./match/Summary.svelte";
   import Scoreboard from "./match/Scoreboard.svelte";
   import Charts from "./match/Charts.svelte";
@@ -16,6 +17,8 @@
 
   type Tab = "summary" | "scoreboard" | "charts" | "items" | "deaths";
   const TABS: Tab[] = ["summary", "scoreboard", "charts", "items", "deaths"];
+  /** `?aba=` no navegador e nas prévias do estúdio. */
+  const FIRST_TAB: Tab = TABS.find((x) => x === query.get("aba")) ?? "summary";
 
   let tab = $state<Tab>("summary");
   let data = $state.raw<MatchData | null>(null);
@@ -43,7 +46,7 @@
   $effect(() => {
     const id = matchView.id;
     if (id != null) {
-      tab = "summary";
+      tab = FIRST_TAB;
       void load(id);
     }
   });

@@ -148,11 +148,11 @@ As builds ficam no Game Coordinator, com uma cópia local em
 ---
 
 ## Estado (2026-12-03)
-- **Feito e na `main`:** F1 (base), F2 (builds e código de build), F3 (tier list, confrontos e perfil), F4 (pós-partida, sem as "Minhas builds"), F5 (estado do jogo pelo console e overlay beta), tema Noir e ícone.
+- **Feito e na `main`:** F1 (base), F2 (builds e código de build), F3 (tier list, confrontos e perfil), F4 (pós-partida, sem as "Minhas builds"), F5 (estado do jogo pelo console e overlay beta), tema Noir e ícone, estúdio de temas (sem a loja).
 - **Falta conferir no jogo:**
   - colar o código de build;
   - jogar uma partida com `-condebug` para o estado do jogo, o overlay e a abertura automática.
-- **Falta fazer:** "Minhas builds" (variações salvas por herói), gravar em "Minhas builds" (nível 2), scout, timers manuais, Street Brawl, estúdio de temas.
+- **Falta fazer:** "Minhas builds" (variações salvas por herói), gravar em "Minhas builds" (nível 2), scout, timers manuais, Street Brawl, loja de temas da comunidade (precisa de um repositório `deadlock-companion-themes`).
 
 ## 7. Fases
 
@@ -168,8 +168,12 @@ As builds ficam no Game Coordinator, com uma cópia local em
 - Entraram: `steam.rs` (conta, jogo aberto, idioma e pasta pelo registro), `dapi.rs` (cache, ritmo, `Retry-After`) e as telas Início e Heróis.
 - Pendências:
   - ~~Os temas oficiais ainda são os do LoL.~~ Resolvido: o tema padrão **Noir** está embutido no repo e o ícone é novo.
-  - A loja de temas (temas da comunidade) ainda aponta para o `lobby-companion-themes`. Não aparece na janela enquanto o estúdio não volta.
-  - O estúdio e o overlay voltam na F5.
+  - A loja de temas (temas da comunidade) ainda aponta para o `lobby-companion-themes` (`store.rs`). Continua escondida: o
+    estúdio voltou sem ela. Falta um repositório `deadlock-companion-themes` (catálogo `index.json`, temas e fotos no GitHub
+    Pages, com o Noir como tema oficial), trocar o `BASE`/`FORMAT`/`OFFICIAL` do `store.rs` e portar a `StoreGrid.svelte` e o
+    `store.svelte.ts` do lobby (chaves `store.*`).
+  - ~~O estúdio e o overlay voltam na F5.~~ O overlay voltou na F5 e o estúdio de temas em seguida (`src/lib/studio/`), sem a
+    aba de IA (a skill de temas não voltou) e sem as janelinhas do overlay do LoL.
   - O atualizador reaproveita a chave pública do lobby-companion: o segredo de assinatura tem de ir para o repo novo.
   - O SignPath precisa de um projeto novo.
 

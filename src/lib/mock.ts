@@ -80,7 +80,21 @@ function mockThemes(cmd: string, args: Record<string, unknown>): unknown {
   try { localStorage.setItem(KEY, JSON.stringify(all)); } catch { /* sem armazenamento */ }
 }
 
+/** Estúdio no navegador: exportar baixa o arquivo pelo navegador; a pasta dos temas não existe. */
+function mockFiles(cmd: string, args: Record<string, unknown>): unknown {
+  if (cmd === "open_themes_folder") return undefined;
+  const name = args.name as string;
+  const bytes = Uint8Array.from(atob(args.base64 as string), (c) => c.charCodeAt(0));
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([bytes]));
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  return `Downloads/${name}`;
+}
+
 export function mock(cmd: string, args: Record<string, unknown>): unknown {
+  if (cmd === "save_download" || cmd === "open_themes_folder") return mockFiles(cmd, args);
   if (cmd.startsWith("meta_")) return mockMeta(cmd, args);
   if (cmd.startsWith("overlay_") || cmd === "get_game_state") return overlayMock(cmd, args);
   if (cmd.startsWith("get_profile")) return mockProfile(cmd);
@@ -95,7 +109,8 @@ export function mock(cmd: string, args: Record<string, unknown>): unknown {
     get_hero_stats: heroStats,
     get_player: query.get("semconta") === "1" ? null : player,
     get_ranks: ranks,
-    get_update: null,
+    // `?update=1`: o aviso de versão nova (prévia do estúdio).
+    get_update: query.has("update") ? { version: "v0.2.0", current: "0.1.0", notes: "", url: "https://github.com/nickmaglowsch/deadlock-companion/releases" } : null,
     check_update: null,
     store_items: [],
   };

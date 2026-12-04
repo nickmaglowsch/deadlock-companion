@@ -7,6 +7,7 @@
   "update.none": "aucune mise à jour trouvée",
   "update.failed": "la mise à jour a échoué : {error}",
   "tray.themeReset": "Revenir au thème par défaut",
+  "tray.studio": "Studio de thèmes",
   "themes.badId": "Nom de thème invalide.",
   "themes.tooBig": "Le thème est trop volumineux.",
   "store.offline": "Impossible d’accéder à la boutique de thèmes ({error}).",

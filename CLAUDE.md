@@ -18,6 +18,7 @@ i18n, atualizador e CI vieram de lá. O plano por fases está em [PLAN.md](PLAN.
 | Partida: resumo contra o próximo elo, placar (só heróis), gráficos, itens, mortes; abre sozinha no fim | `postgame.rs` | `views/Match.svelte`, `views/match/`, `lib/match/` |
 | Perfil: seus heróis, evolução do elo (`profile.json`), você contra o próximo elo, percentil | `profile.rs` | `views/Profile.svelte`, `views/profile/` |
 | Estado do jogo pelo `console.log` (`-condebug`) e overlay (beta, desligado por padrão) | `gamelog.rs`, `overlay.rs` | `lib/overlay/` |
+| Estúdio de temas (janela à parte: cores, fontes, fundos e CSS com prévia ao vivo das telas, salvar, código `LCT1.`, exportar/importar). Abre pelas configurações e pela bandeja. A loja da comunidade está escondida | `themes.rs` (`open_studio`) | `lib/studio/`, `lib/theme/` |
 
 ## Regras (obrigatórias)
 - **Nunca agir pelo jogador.** Nada no processo do jogo: não lê nem escreve memória, não injeta, não desenha dentro
@@ -43,7 +44,8 @@ i18n, atualizador e CI vieram de lá. O plano por fases está em [PLAN.md](PLAN.
 - **Visual:** o tema padrão **Noir** mora no repo (`src/lib/theme/builtin/noir.json`, embutido no build; a lista
   `OFFICIAL` de `official.svelte.ts`, o `themes::DEFAULT` e o `DEFAULT` do schema usam o id `noir`). Cores tiradas do CSS
   do próprio jogo (Panorama, `citadel_base_styles.css`: `#10130D`, creme `#FFEFD7`, almas `#70F8C1`, verde `#5FE69E`) e
-  fontes OFL embutidas (Gloock nos títulos, Jost no texto). O ícone (`app-icon.svg` → `npx tauri icon app-icon.svg`, depois
+  fontes OFL embutidas (Gloock nos títulos, Jost no texto). O estúdio de temas veste sempre o Noir (não o tema em edição)
+  e só mostra os campos do formato (herdado do lobby) que mudam algo aqui (`studio/fields.ts`). O ícone (`app-icon.svg` → `npx tauri icon app-icon.svg`, depois
   copiar `128x128.png` para `src/lib/assets/logo.png` e `64x64.png` para `static/favicon.png`) é original: fechadura
   num distintivo art déco. **Nunca** usar logo, arte ou fontes da Valve; inspiração, não cópia.
 - CI exige `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`, `npm run check` e `npm run build`.
@@ -56,6 +58,8 @@ i18n, atualizador e CI vieram de lá. O plano por fases está em [PLAN.md](PLAN.
   `src/lib/views/<Tela>.svelte`; dados de exemplo para o navegador num `src/lib/<recurso>/mock.ts`, ligado no
   `mock()` de `src/lib/mock.ts` por um `if (cmd …)` no começo.
 - Traduções com prefixo próprio (`builds.*`, `match.*`…), nos 22 arquivos.
+- Tela nova: um `?tela=`/parâmetro que o mock entenda e uma entrada em `src/lib/studio/screens.ts` (prévia no estúdio);
+  variável nova do tema (`var(--…)`) numa tela: o campo em `src/lib/studio/fields.ts`.
 - PR por recurso, a partir da `main`; o CI (`ci.yml`) tem que passar.
 
 ## Fatos verificados (2026-12-03)
@@ -79,6 +83,9 @@ npm run dev                  # só a UI no navegador, com dados de src/lib/mock.
                              # ?lang=ja_JP outro idioma · ?semconta=1 sem conta da Steam · ?jogo=1 Deadlock aberto
                              # ?janela=1 mostra os botões da janela · ?partida=1 a tela da partida
                              # ?overlay=1 o overlay (&fase=matchIntro) · ?protegido=1 / ?semelo=1 no perfil
+                             # ?estudio=1 o estúdio de temas (temas salvos no localStorage) · ?tema=<id> outro tema
+                             # ?tela=herois|builds|confrontos|perfil · &aba=scoreboard (com ?partida=1)
+                             # ?dialogo=config as configurações · ?update=1 o aviso de versão nova
 npm run check && npm run build
 cd src-tauri && cargo test && cargo clippy --all-targets -- -D warnings
 cargo run -- --diag          # Steam (conta, jogo aberto, idioma, pasta), heróis, estatística e o seu elo/histórico
