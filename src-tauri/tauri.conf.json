@@ -41,7 +41,7 @@
   },
   "plugins": {
     "updater": {
-      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDVGMUREQjU0QjNCN0MwNTEKUldSUndMZXpWTnNkWHpsUnFOZFo5azgzaGM1NHV2dmExU2h1QnhiM1BtZ2Z1QVBrWnRhN3BlU2oK",
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDY1MURFMkU3RTMyRUY1OEEKUldTSzlTN2o1K0lkWlJKN2V6NjdjeUpTb1RnL3krcG9wcmZoNTNBckUxazFWaXlhUndUd2ZweTEK",
       "endpoints": [
         "https://github.com/nickmaglowsch/deadlock-companion/releases/latest/download/latest.json"
       ],
