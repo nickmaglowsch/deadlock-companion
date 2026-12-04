@@ -9,6 +9,7 @@ pub mod gamelog;
 pub mod i18n;
 pub mod main_window;
 pub mod meta;
+pub mod my_builds;
 pub mod overlay;
 pub mod postgame;
 pub mod profile;
@@ -16,6 +17,7 @@ pub mod settings;
 pub mod steam;
 pub mod store;
 pub mod themes;
+pub mod timers;
 pub mod update;
 pub mod util;
 
@@ -177,13 +179,13 @@ async fn get_heroes(shared: State<'_, Arc<Shared>>) -> Result<Vec<dapi::Hero>, S
 
 #[tauri::command]
 async fn get_hero_stats(shared: State<'_, Arc<Shared>>) -> Result<Vec<dapi::HeroStat>, String> {
-    let (tier, days) = {
+    let (scope, days) = {
         let s = shared.settings.lock().await;
-        (s.rank_tier, s.days)
+        (dapi::Scope::new(s.rank_tier, s.game_mode), s.days)
     };
     shared
         .dapi
-        .hero_stats(dapi::Badge::from_tier(tier), days)
+        .hero_stats_in(scope, days)
         .await
         .map_err(|e| e.to_string())
 }
@@ -275,6 +277,7 @@ pub fn run() {
             gamelog::get_game_state,
             overlay::overlay_visible,
             overlay::overlay_build,
+            timers::overlay_timers,
             profile::get_profile,
             profile::get_profile_heroes,
             profile::get_profile_vs_next,
@@ -284,6 +287,10 @@ pub fn run() {
             postgame::take_pending_match,
             builds::get_shop_items,
             builds::get_hero_builds,
+            my_builds::my_builds_list,
+            my_builds::my_builds_save,
+            my_builds::my_builds_import,
+            my_builds::my_builds_delete,
             store::store_items,
             store::official_themes,
             store::store_theme,
@@ -367,6 +374,18 @@ async fn diag() {
             );
         }
         Err(e) => println!("Estatística: erro {e}"),
+    }
+    let brawl = dapi::Scope::new(0, dapi::GameMode::StreetBrawl);
+    match api.hero_stats_in(brawl, 14).await {
+        Ok(rows) => {
+            let total: u64 = rows.iter().map(|r| r.matches).sum();
+            println!(
+                "Street Brawl (sem elo, 14 dias): {} heróis, {total} participações (~{} partidas de 8)",
+                rows.len(),
+                total / 8
+            );
+        }
+        Err(e) => println!("Street Brawl: erro {e}"),
     }
     if let Some(id) = st.account_id {
         match api.player_rank(id).await {

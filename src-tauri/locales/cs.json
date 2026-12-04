@@ -23,5 +23,6 @@
   "builds.annotationWr": "WR {wr} · pick {pick}",
   "builds.annotationWpa": "WPA {wpa} · pick {pick}",
   "builds.buildName": "{hero} · Companion ({metric})",
+  "mode.buildDescription": "Vytvořeno aplikací Deadlock Companion s daty z deadlock-api.com: předměty podle fáze dle {metric}, ve Street Brawl (všechny ranky).",
   "builds.buildDescription": "Vytvořil Deadlock Companion z dat deadlock-api.com: předměty podle fáze dle {metric}, rank {tier}+ (průměr zápasu)."
 }

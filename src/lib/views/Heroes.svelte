@@ -7,6 +7,8 @@
   import { lower, pts, t } from "$lib/i18n/index.svelte";
   import { GRADES, metaApi, type TierList, type Trend } from "$lib/meta/api";
   import { metaState } from "$lib/meta/state.svelte";
+  import { playersPerMatch, scopeHint, scopeText } from "$lib/mode/mode";
+  import ModeSwitch from "./parts/ModeSwitch.svelte";
 
   type Key = "grade" | "name" | "wr" | "trend" | "pick" | "matches" | "kda" | "souls";
   let sort = $state<Key>("grade");
@@ -42,10 +44,11 @@
     }
   }
 
-  // Carrega na abertura e de novo quando o elo ou o período mudam nas configurações.
+  // Carrega na abertura e de novo quando o elo, o período ou o modo mudam nas configurações.
   $effect(() => {
     void app.settings?.rankTier;
     void app.settings?.days;
+    void app.settings?.gameMode;
     untrack(() => void load());
   });
 
@@ -68,8 +71,8 @@
         trend: trend?.delta ?? null,
         points: trend?.points ?? [],
         matches: s.matches,
-        // Cada partida tem 12 jogadores, 6 por time: a escolha é a fração de partidas com o herói.
-        pick: total ? (100 * 12 * s.matches) / total : 0,
+        // Cada partida tem 12 jogadores, 6 por time (8 no Street Brawl): a escolha é a fração de partidas com o herói.
+        pick: total ? (100 * playersPerMatch() * s.matches) / total : 0,
         kda: (s.totalKills + s.totalAssists) / Math.max(1, s.totalDeaths),
         souls: s.totalNetWorth / Math.max(1, s.matches),
       }];
@@ -120,8 +123,9 @@
       {/each}
     </div>
   {/if}
-  <span class="muted scope">{t("heroes.scope", { tier: tierName, days: app.settings?.days ?? 0 })}</span>
-  <span class="muted note" title={t("heroes.badgeHint")}>ⓘ</span>
+  <ModeSwitch />
+  <span class="muted scope">{scopeText(tierName)}</span>
+  <span class="muted note" title={scopeHint()}>ⓘ</span>
 </div>
 
 {#if error}

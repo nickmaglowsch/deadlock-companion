@@ -23,5 +23,6 @@
   "builds.annotationWr": "WR {wr} · choix {pick}",
   "builds.annotationWpa": "WPA {wpa} · choix {pick}",
   "builds.buildName": "{hero} · Companion ({metric})",
+  "mode.buildDescription": "Créée par Deadlock Companion avec les données de deadlock-api.com : objets par phase selon le {metric}, en Street Brawl (tous les rangs).",
   "builds.buildDescription": "Créée par Deadlock Companion avec les données de deadlock-api.com : objets par phase selon le {metric}, rang {tier}+ (moyenne de la partie)."
 }

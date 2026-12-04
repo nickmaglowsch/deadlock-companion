@@ -7,7 +7,7 @@
 
 use crate::app::Shared;
 use crate::build_code::{self, Item as CodeItem, ModCategory};
-use crate::dapi::{Badge, Dapi, Error, Ttl, query};
+use crate::dapi::{Dapi, Error, GameMode, Scope, Ttl, query, stats_query};
 use crate::i18n::Lang;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -23,6 +23,20 @@ pub const PHASES: [(&str, u32, Option<u32>); 3] = [
     ("mid", 10, Some(20)),
     ("late", 20, None),
 ];
+/// No Street Brawl as partidas duram ~15 min (quase nenhuma compra depois dos 20): início 0–5, meio
+/// 5–10, fim 10+.
+pub const BRAWL_PHASES: [(&str, u32, Option<u32>); 3] = [
+    ("early", 0, Some(5)),
+    ("mid", 5, Some(10)),
+    ("late", 10, None),
+];
+
+fn phase_table(mode: GameMode) -> &'static [(&'static str, u32, Option<u32>); 3] {
+    match mode {
+        GameMode::Normal => &PHASES,
+        GameMode::StreetBrawl => &BRAWL_PHASES,
+    }
+}
 
 /// Item com menos compras que isto (na fase) não aparece: amostra pequena demais.
 const MIN_MATCHES: u64 = 50;
@@ -134,7 +148,7 @@ fn parse_items(raw: &[Value]) -> (Vec<ShopItem>, HashMap<String, Ability>) {
 
 impl Dapi {
     /// Itens da loja e habilidades, no idioma pedido (`steam::assets_language`).
-    async fn build_assets(
+    pub(crate) async fn build_assets(
         &self,
         language: &'static str,
     ) -> Result<(Arc<Vec<ShopItem>>, Arc<HashMap<String, Ability>>), Error> {
@@ -177,36 +191,31 @@ impl Dapi {
     }
 
     async fn item_stats(&self, hero: u32, f: &Filter) -> Result<Vec<ItemStatRow>, Error> {
-        let (hero, since, min, max) = f.params(hero, f.days);
+        let hero = hero.to_string();
         self.get(
-            &query(
+            &stats_query(
                 "/v1/analytics/item-stats",
-                &[
-                    ("hero_id", &hero),
-                    ("min_unix_timestamp", &since),
-                    ("min_average_badge", &min),
-                    ("max_average_badge", &max),
-                    ("bucket", "game_time_min"),
-                ],
+                &[("hero_id", &hero)],
+                day_floor_ago(f.days),
+                f.scope(),
+                &[("bucket", "game_time_min")],
             ),
             Ttl::Stats,
         )
         .await
     }
 
-    /// WPA por item (endpoint experimental): em faixas de 10 minutos de compra.
+    /// WPA por item (endpoint experimental): em faixas de 10 minutos de compra. Não tem `game_mode`
+    /// (é só do modo normal): no Street Brawl nem é pedido (`hero_builds`).
     async fn item_wpa(&self, hero: u32, f: &Filter) -> Result<Vec<WpaRow>, Error> {
-        let (hero, since, min, max) = f.params(hero, f.days.min(WPA_MAX_DAYS));
+        let hero = hero.to_string();
         self.get(
-            &query(
+            &stats_query(
                 "/v1/analytics/item-wpa-stats",
-                &[
-                    ("hero_ids", &hero),
-                    ("min_unix_timestamp", &since),
-                    ("min_average_badge", &min),
-                    ("max_average_badge", &max),
-                    ("bucket", "game_time_min"),
-                ],
+                &[("hero_ids", &hero)],
+                day_floor_ago(f.days.min(WPA_MAX_DAYS)),
+                Scope::normal(f.badge),
+                &[("bucket", "game_time_min")],
             ),
             Ttl::Stats,
         )
@@ -214,16 +223,14 @@ impl Dapi {
     }
 
     async fn ability_orders(&self, hero: u32, f: &Filter) -> Result<Vec<AbilityRow>, Error> {
-        let (hero, since, min, max) = f.params(hero, f.days);
+        let hero = hero.to_string();
         self.get(
-            &query(
+            &stats_query(
                 "/v1/analytics/ability-order-stats",
-                &[
-                    ("hero_id", &hero),
-                    ("min_unix_timestamp", &since),
-                    ("min_average_badge", &min),
-                    ("max_average_badge", &max),
-                ],
+                &[("hero_id", &hero)],
+                day_floor_ago(f.days),
+                f.scope(),
+                &[],
             ),
             Ttl::Stats,
         )
@@ -249,21 +256,20 @@ impl Dapi {
     }
 }
 
-/// Filtro das estatísticas (configurações: elo pela média do lobby e período).
+/// Filtro das estatísticas (configurações: elo pela média do lobby, período e modo).
 #[derive(Debug, Clone, Copy)]
 pub struct Filter {
-    pub badge: Badge,
+    pub badge: crate::dapi::Badge,
     pub days: u32,
+    pub mode: GameMode,
 }
 
 impl Filter {
-    fn params(&self, hero: u32, days: u32) -> (String, String, String, String) {
-        (
-            hero.to_string(),
-            day_floor_ago(days).to_string(),
-            self.badge.min.to_string(),
-            self.badge.max.to_string(),
-        )
+    fn scope(&self) -> Scope {
+        Scope {
+            badge: self.badge,
+            mode: self.mode,
+        }
     }
 }
 
@@ -468,6 +474,16 @@ pub struct CommunityBuild {
     /// Primeiros itens dos blocos obrigatórios, para a prévia.
     pub items: Vec<u32>,
     pub code: Option<String>,
+    /// Blocos e ordem de habilidades, para salvar como "Minha build" (`my_builds.rs`); não vai para a janela.
+    #[serde(skip)]
+    pub source: CommunitySource,
+}
+
+/// O que uma build da comunidade tem de itens (por bloco: opcional e ids) e de habilidades (um id por ponto).
+#[derive(Debug, Clone, Default)]
+pub struct CommunitySource {
+    pub categories: Vec<(bool, Vec<u32>)>,
+    pub abilities: Vec<u32>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -487,20 +503,34 @@ pub struct HeroBuilds {
     pub community: Vec<CommunityBuild>,
     /// As builds da comunidade responderam.
     pub community_ok: bool,
+    /// Modo das estatísticas (no Street Brawl não há elo nem WPA).
+    pub mode: GameMode,
 }
 
 // ---------------------------------------------------------------- cálculo
 
-fn phase_of(minute: u32) -> usize {
-    PHASES
+fn phase_of(table: &[(&str, u32, Option<u32>)], minute: u32) -> usize {
+    table
         .iter()
         .position(|(_, from, to)| minute >= *from && to.is_none_or(|t| minute < t))
-        .unwrap_or(PHASES.len() - 1)
+        .unwrap_or(table.len() - 1)
 }
 
-/// Junta os minutos de compra em fases, com WR, escolha e WPA (combinado por variância inversa
-/// quando a fase cobre mais de uma faixa de 10 minutos).
+/// [`phases_in`] com as fases do modo normal.
+#[cfg(test)]
 fn phases(
+    stats: &[ItemStatRow],
+    wpa: &[WpaRow],
+    hero_matches: u64,
+    shop: &HashMap<u32, &ShopItem>,
+) -> Vec<Phase> {
+    phases_in(&PHASES, stats, wpa, hero_matches, shop)
+}
+
+/// Junta os minutos de compra nas fases de `table`, com WR, escolha e WPA (combinado por variância
+/// inversa quando a fase cobre mais de uma faixa de 10 minutos).
+fn phases_in(
+    table: &[(&'static str, u32, Option<u32>)],
     stats: &[ItemStatRow],
     wpa: &[WpaRow],
     hero_matches: u64,
@@ -518,15 +548,15 @@ fn phases(
         one: Option<(f64, f64, f64)>,
         rows: u32,
     }
-    let mut acc: Vec<HashMap<u32, Acc>> = PHASES.iter().map(|_| HashMap::new()).collect();
+    let mut acc: Vec<HashMap<u32, Acc>> = table.iter().map(|_| HashMap::new()).collect();
     for r in stats.iter().filter(|r| shop.contains_key(&r.item_id)) {
-        let a = acc[phase_of(r.bucket)].entry(r.item_id).or_default();
+        let a = acc[phase_of(table, r.bucket)].entry(r.item_id).or_default();
         a.wins += r.wins;
         a.matches += r.matches;
         a.buy += r.avg_buy_time_s * r.matches as f64;
     }
     for r in wpa.iter().filter(|r| shop.contains_key(&r.item_id)) {
-        let a = acc[phase_of(r.bucket)].entry(r.item_id).or_default();
+        let a = acc[phase_of(table, r.bucket)].entry(r.item_id).or_default();
         let se = r.standard_error.max(1e-6);
         let w = 1.0 / (se * se);
         a.wpa_sum += w * r.wpa;
@@ -536,7 +566,7 @@ fn phases(
         a.rows += 1;
     }
     let base = hero_matches.max(1) as f64;
-    PHASES
+    table
         .iter()
         .zip(acc)
         .map(|(&(key, from_min, to_min), acc)| {
@@ -724,6 +754,7 @@ struct Texts<'a> {
     lang: &'a Lang,
     hero: &'a str,
     tier: &'a str,
+    mode: GameMode,
 }
 
 fn suggest(
@@ -790,13 +821,23 @@ fn suggest(
             }
         })
         .collect();
+    let (label, description) = match tx.mode {
+        GameMode::Normal => (
+            metric_name.to_string(),
+            lang.tf(
+                "builds.buildDescription",
+                &[("metric", &metric_name), ("tier", &tx.tier)],
+            ),
+        ),
+        // Sem elo; o nome diz o modo, para a build não se confundir com a do normal no jogo.
+        GameMode::StreetBrawl => (
+            format!("{metric_name}, Street Brawl"),
+            lang.tf("mode.buildDescription", &[("metric", &metric_name)]),
+        ),
+    };
     let name = lang.tf(
         "builds.buildName",
-        &[("hero", &tx.hero), ("metric", &metric_name)],
-    );
-    let description = lang.tf(
-        "builds.buildDescription",
-        &[("metric", &metric_name), ("tier", &tx.tier)],
+        &[("hero", &tx.hero), ("metric", &label)],
     );
     let code = (!categories.is_empty())
         .then(|| {
@@ -941,6 +982,26 @@ fn community(raw: &[Value]) -> Vec<CommunityBuild> {
                 updated: b.last_updated_timestamp,
                 items,
                 code: community_code(b),
+                source: CommunitySource {
+                    categories: b
+                        .details
+                        .mod_categories
+                        .iter()
+                        .map(|c| {
+                            let ids = c.mods.iter().flatten().map(|m| m.ability_id).collect();
+                            (c.optional == Some(true), ids)
+                        })
+                        .collect(),
+                    // Um id por ponto gasto (destravar incluído), como a ordem das sugeridas.
+                    abilities: b
+                        .details
+                        .ability_order
+                        .iter()
+                        .flat_map(|o| o.currency_changes.iter().flatten())
+                        .filter(|c| c.delta < 0)
+                        .map(|c| c.ability_id)
+                        .collect(),
+                },
             }
         })
         .collect()
@@ -971,9 +1032,25 @@ pub async fn hero_builds(
     tier: u8,
     days: u32,
 ) -> Result<HeroBuilds, Error> {
+    hero_builds_in(dapi, language, lang, hero_id, tier, days, GameMode::Normal).await
+}
+
+/// [`hero_builds`] no modo `mode`. No Street Brawl: sem elo, sem WPA (o `item-wpa-stats` não tem
+/// `game_mode`) e com fases mais curtas ([`BRAWL_PHASES`]).
+pub async fn hero_builds_in(
+    dapi: &Dapi,
+    language: &'static str,
+    lang: &Lang,
+    hero_id: u32,
+    tier: u8,
+    days: u32,
+    mode: GameMode,
+) -> Result<HeroBuilds, Error> {
+    let scope = Scope::new(tier, mode);
     let f = Filter {
-        badge: Badge::from_tier(tier),
+        badge: scope.badge,
         days,
+        mode,
     };
     let (shop, abilities_by_class) = dapi.build_assets(language).await?;
     let heroes = dapi.heroes_raw(language).await?;
@@ -989,16 +1066,19 @@ pub async fn hero_builds(
     let signature: Vec<u32> = abilities.iter().map(|a| a.id).collect();
 
     let hero_matches = dapi
-        .hero_stats(f.badge, days)
+        .hero_stats_in(scope, days)
         .await?
         .iter()
         .find(|r| r.hero_id == hero_id)
         .map_or(0, |r| r.matches);
     let stats = dapi.item_stats(hero_id, &f).await?;
-    let (wpa, wpa_ok) = match dapi.item_wpa(hero_id, &f).await {
-        Ok(w) => (w, true),
-        Err(_) => (Vec::new(), false),
+    // O WPA só existe para o modo normal: no Street Brawl, nem pede (números do normal enganariam).
+    let wpa = match mode {
+        GameMode::Normal => dapi.item_wpa(hero_id, &f).await.ok(),
+        GameMode::StreetBrawl => None,
     };
+    let wpa_ok = wpa.is_some();
+    let wpa = wpa.unwrap_or_default();
     let orders = dapi.ability_orders(hero_id, &f).await.unwrap_or_default();
     let (community_raw, community_ok) = match dapi.community_builds(hero_id).await {
         Ok(v) => (v, true),
@@ -1012,18 +1092,22 @@ pub async fn hero_builds(
     } else {
         stats.iter().map(|r| r.matches).max().unwrap_or(0)
     };
-    let phases = phases(&stats, &wpa, hero_matches, &by_id);
+    let phases = phases_in(phase_table(mode), &stats, &wpa, hero_matches, &by_id);
     let ability_orders = ability_orders(&orders, &signature);
     let order: Vec<u32> = ability_orders
         .common
         .as_ref()
         .map(|p| p.abilities.clone())
         .unwrap_or_default();
-    let tier_label = tier_name(dapi, language, tier).await;
+    let tier_label = match mode {
+        GameMode::Normal => tier_name(dapi, language, tier).await,
+        GameMode::StreetBrawl => String::new(),
+    };
     let tx = Texts {
         lang,
         hero: &hero_name,
         tier: &tier_label,
+        mode,
     };
     let mut suggested = vec![suggest(&phases, &by_id, hero_id, &order, Metric::Wr, &tx)];
     if wpa_ok {
@@ -1041,7 +1125,37 @@ pub async fn hero_builds(
         suggested,
         community: community(&community_raw),
         community_ok,
+        mode,
     })
+}
+
+/// A última tela de herói calculada (herói, elo, período, modo e idioma), por alguns minutos: "Minhas builds"
+/// (`my_builds.rs`) compara com ela a cada edição sem refazer a conta.
+static LAST: Mutex<Option<(String, Instant, Arc<HeroBuilds>)>> = Mutex::new(None);
+const LAST_MEMO: Duration = Duration::from_secs(600);
+
+/// [`hero_builds_in`] no elo, período, modo e idioma das configurações, com a última guardada.
+pub async fn hero_builds_cached(shared: &Shared, hero_id: u32) -> Result<Arc<HeroBuilds>, Error> {
+    let (tier, days, mode) = {
+        let s = shared.settings.lock().await;
+        (s.rank_tier, s.days, s.game_mode)
+    };
+    let lang = Lang::current();
+    let key = format!("{hero_id}:{tier}:{days}:{mode:?}:{}", lang.locale);
+    {
+        let last = LAST.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some((k, at, data)) = last.as_ref()
+            && *k == key
+            && at.elapsed() < LAST_MEMO
+        {
+            return Ok(data.clone());
+        }
+    }
+    let language = shared.assets_language();
+    let data =
+        Arc::new(hero_builds_in(&shared.dapi, language, &lang, hero_id, tier, days, mode).await?);
+    *LAST.lock().unwrap_or_else(|e| e.into_inner()) = Some((key, Instant::now(), data.clone()));
+    Ok(data)
 }
 
 // ---------------------------------------------------------------- comandos
@@ -1062,28 +1176,28 @@ pub async fn get_hero_builds(
     shared: State<'_, Arc<Shared>>,
     hero_id: u32,
 ) -> Result<HeroBuilds, String> {
-    let (tier, days) = {
-        let s = shared.settings.lock().await;
-        (s.rank_tier, s.days)
-    };
-    let lang = shared.assets_language();
-    hero_builds(&shared.dapi, lang, &Lang::current(), hero_id, tier, days)
+    hero_builds_cached(&shared, hero_id)
         .await
+        .map(|d| d.as_ref().clone())
         .map_err(|e| e.to_string())
 }
 
 // ---------------------------------------------------------------- terminal
 
-/// `cargo run -- --build-code <id ou nome do herói> [wr|wpa]`: mostra a build sugerida e o código,
-/// para testar o "Colar build" no jogo. Elo e período padrão das configurações (tier 6+, 14 dias).
+/// `cargo run -- --build-code <id ou nome do herói> [wr|wpa] [brawl]`: mostra a build sugerida e o
+/// código, para testar o "Colar build" no jogo. Elo e período padrão das configurações (tier 6+, 14
+/// dias); com `brawl`, do Street Brawl (sem elo).
 pub async fn cli(args: &[String]) {
     let Some(who) = args.first() else {
-        println!("uso: --build-code <id ou nome do herói> [wr|wpa]");
+        println!("uso: --build-code <id ou nome do herói> [wr|wpa] [brawl]");
         return;
     };
-    let metric = match args.get(1).map(String::as_str) {
-        Some("wr") => Metric::Wr,
-        _ => Metric::Wpa,
+    let has = |a: &str| args[1..].iter().any(|x| x == a);
+    let metric = if has("wr") { Metric::Wr } else { Metric::Wpa };
+    let mode = if has("brawl") {
+        GameMode::StreetBrawl
+    } else {
+        GameMode::Normal
     };
     let st = crate::steam::read();
     let locale = st
@@ -1107,9 +1221,13 @@ pub async fn cli(args: &[String]) {
         return println!("Herói não encontrado: {who}");
     };
     let (tier, days) = (settings.rank_tier, settings.days);
-    let data = match hero_builds(&api, language, &lang, hero.id, tier, days).await {
+    let data = match hero_builds_in(&api, language, &lang, hero.id, tier, days, mode).await {
         Ok(d) => d,
         Err(e) => return println!("Erro: {e}"),
+    };
+    let scope = match mode {
+        GameMode::Normal => format!("tier {tier}+ (elo médio da partida)"),
+        GameMode::StreetBrawl => "Street Brawl (sem elo)".into(),
     };
     let (shop, _) = api.build_assets(language).await.unwrap_or_default();
     let item_name = |id: u32| {
@@ -1124,7 +1242,7 @@ pub async fn cli(args: &[String]) {
             .map_or_else(|| id.to_string(), |a| a.name.clone())
     };
     println!(
-        "{} (id {}) · tier {tier}+ (elo médio da partida) · {days} dias · {} partidas · WPA {}",
+        "{} (id {}) · {scope} · {days} dias · {} partidas · WPA {}",
         hero.name,
         hero.id,
         data.matches,
@@ -1287,6 +1405,7 @@ mod tests {
             lang: &lang,
             hero: "Infernus",
             tier: "Emissário",
+            mode: GameMode::Normal,
         };
         let s = suggest(&p, &by_id, 1, &[7, 7, 8], Metric::Wr, &tx);
         assert_eq!(s.categories[0].name, "Início · WR 50,0%");
@@ -1300,6 +1419,40 @@ mod tests {
         assert_eq!(cats[0].mods.len(), 2);
         let order = back.details.unwrap().ability_order.unwrap();
         assert_eq!(order.currency_changes.len(), 3);
+        // Street Brawl: o modo no nome e na descrição, sem elo.
+        let tx = Texts {
+            mode: GameMode::StreetBrawl,
+            tier: "",
+            ..tx
+        };
+        let s = suggest(&p, &by_id, 1, &[7, 7, 8], Metric::Wr, &tx);
+        assert!(s.name.contains("WR, Street Brawl"), "{}", s.name);
+        let back = build_code::decode(s.code.as_deref().unwrap()).unwrap();
+        let description = back.description.unwrap_or_default();
+        assert!(description.contains("Street Brawl"), "{description}");
+        assert!(!description.contains("+"), "{description}");
+    }
+
+    #[test]
+    fn brawl_phases_are_shorter() {
+        let shop = shop();
+        let by_id: HashMap<u32, &ShopItem> = shop.iter().map(|i| (i.id, i)).collect();
+        // Minutos 2, 8 e 12: início, meio e fim no Street Brawl; no normal, os três no início e meio.
+        let stats = vec![
+            stat(1, 2, 60, 100),
+            stat(2, 8, 60, 100),
+            stat(3, 12, 60, 100),
+        ];
+        let brawl = phases_in(phase_table(GameMode::StreetBrawl), &stats, &[], 300, &by_id);
+        let ids = |p: &Phase| p.items.iter().map(|r| r.id).collect::<Vec<_>>();
+        assert_eq!(
+            brawl.iter().map(ids).collect::<Vec<_>>(),
+            vec![vec![1], vec![2], vec![3]]
+        );
+        assert_eq!((brawl[2].from_min, brawl[2].to_min), (10, None));
+        let normal = phases_in(phase_table(GameMode::Normal), &stats, &[], 300, &by_id);
+        assert_eq!(normal[0].items.len(), 2);
+        assert!(normal[2].items.is_empty());
     }
 
     #[test]
@@ -1348,6 +1501,11 @@ mod tests {
         assert_eq!(b.name.chars().count(), NAME_MAX + 1);
         assert_eq!(b.items, vec![2829638276]);
         assert_eq!(b.weekly_favorites, 2982);
+        assert_eq!(
+            b.source.categories,
+            vec![(false, vec![2829638276]), (true, vec![668299740])]
+        );
+        assert_eq!(b.source.abilities, vec![1593133799]);
         let msg = build_code::decode(b.code.as_deref().unwrap()).unwrap();
         assert_eq!(msg.author_account_id, None);
         assert_eq!(msg.hero_build_id, Some(570657));

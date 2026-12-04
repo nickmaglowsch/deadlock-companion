@@ -7,22 +7,32 @@
   import { num } from "$lib/api";
   import { t } from "$lib/i18n/index.svelte";
   import { builds } from "$lib/builds/state.svelte";
+  import { mine } from "$lib/builds/mine.svelte";
   import HeroPicker from "./builds/HeroPicker.svelte";
   import SuggestedBuild from "./builds/SuggestedBuild.svelte";
   import CopySteps from "./builds/CopySteps.svelte";
   import PhaseItems from "./builds/PhaseItems.svelte";
   import AbilityOrder from "./builds/AbilityOrder.svelte";
   import CommunityBuilds from "./builds/CommunityBuilds.svelte";
+  import MyBuilds from "./builds/MyBuilds.svelte";
+  import { scopeHint, scopeText } from "$lib/mode/mode";
+  import ModeSwitch from "./parts/ModeSwitch.svelte";
 
-  // Relê quando muda o herói, o elo, o período ou o idioma (os dados guardados valem para um filtro só).
+  // Relê quando muda o herói, o elo, o período, o modo ou o idioma (os dados guardados valem para um filtro só).
   $effect(() => {
-    void [builds.heroId, app.settings?.rankTier, app.settings?.days, app.status?.locale];
+    void [builds.heroId, app.settings?.rankTier, app.settings?.days, app.settings?.gameMode, app.status?.locale];
     untrack(() => void builds.ensure());
   });
 
   const hero = $derived(builds.heroId == null ? null : (app.heroById.get(builds.heroId) ?? null));
   const tierName = $derived(app.ranks.find((r) => r.tier === app.settings?.rankTier)?.name ?? "");
   const data = $derived(builds.data?.heroId === builds.heroId ? builds.data : null);
+
+  // Minhas builds depois dos dados da tela (a comparação usa a mesma estatística, já calculada).
+  $effect(() => {
+    const d = data;
+    if (d && !builds.loading) untrack(() => void mine.load(d.heroId));
+  });
 </script>
 
 {#if builds.picking || builds.heroId == null}
@@ -35,13 +45,16 @@
     <h2>{hero?.name ?? ""}</h2>
     {#if !builds.picking}<button class="link" onclick={() => (builds.picking = true)}>{t("builds.change")}</button>{/if}
     <span class="muted scope">
-      {t("heroes.scope", { tier: tierName, days: app.settings?.days ?? 0 })}{#if data} · {t("builds.heroMatches", { count: data.matches })}{/if}
+      {scopeText(tierName)}{#if data} · {t("builds.heroMatches", { count: data.matches })}{/if}
     </span>
-    <span class="muted note" title={t("heroes.badgeHint")}>ⓘ</span>
+    <span class="muted note" title={scopeHint()}>ⓘ</span>
+    <div class="modes"><ModeSwitch /></div>
     <div class="lc-seg metric" role="group" aria-label={t("builds.metric")}>
       <button class:on={builds.metric === "wr"} aria-pressed={builds.metric === "wr"} onclick={() => (builds.metric = "wr")} title={t("builds.wrHint")}>WR</button>
+      <!-- No Street Brawl o WPA não existe (o endpoint é só do modo normal): o botão fica desligado e diz por quê. -->
       <button class:on={builds.metric === "wpa"} aria-pressed={builds.metric === "wpa"} disabled={!!data && !data.wpa}
-        onclick={() => (builds.metric = "wpa")} title={data && !data.wpa ? t("builds.wpaOff") : t("builds.wpaHint")}>WPA</button>
+        onclick={() => (builds.metric = "wpa")}
+        title={data && !data.wpa ? (data.mode === "street_brawl" ? t("mode.wpaOff") : t("builds.wpaOff")) : t("builds.wpaHint")}>WPA</button>
     </div>
   </div>
 
@@ -53,6 +66,7 @@
     <div class="stack">
       <SuggestedBuild />
       {#if builds.copied}<CopySteps />{/if}
+      <MyBuilds />
       <div class="cols">
         <PhaseItems />
         <div class="side">
@@ -72,7 +86,7 @@
   .head .link { padding: 0; }
   .scope { font-size: var(--t-xs); }
   .note { cursor: help; }
-  .metric { margin-inline-start: auto; }
+  .modes { margin-inline-start: auto; }
   .stack { display: grid; gap: 12px; }
   .cols { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(280px, 1fr); gap: 12px; align-items: start; }
   .side { display: grid; gap: 12px; min-width: 0; }

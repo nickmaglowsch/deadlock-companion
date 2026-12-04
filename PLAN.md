@@ -128,7 +128,7 @@ As builds ficam no Game Coordinator, com uma cópia local em
 | Pós-partida (você × próximo elo) | `metadata` + `player-performance-curve`: almas/min, dano, mortes contra a média do elo, com um texto explicável e sem nota opaca | F4 |
 | Scout | Elo e heróis dos 11 outros jogadores, se o spike confirmar | F5 |
 | Overlay | Checklist da build, habilidades e timers manuais | F5 |
-| ARAM / Desordem | Street Brawl (`game_mode=street_brawl`) | depois |
+| ARAM / Desordem | Street Brawl (`game_mode=street_brawl`): seletor de modo em Heróis, Confrontos e Builds | feito |
 | Temas, estúdio e loja | Reaproveitar inteiro, com um tema novo de cara Deadlock (sem copiar a arte da Valve) | F1 |
 | 28 idiomas | 29 do Deadlock. Os nomes de itens e heróis vêm de `/v1/assets?language=` | F1 |
 | Atualizador, CI, release, assinatura | Reaproveitar inteiro | F1 |
@@ -148,11 +148,14 @@ As builds ficam no Game Coordinator, com uma cópia local em
 ---
 
 ## Estado (2026-12-03)
-- **Feito e na `main`:** F1 (base), F2 (builds e código de build), F3 (tier list, confrontos e perfil), F4 (pós-partida, sem as "Minhas builds"), F5 (estado do jogo pelo console e overlay beta), tema Noir e ícone, estúdio de temas (sem a loja).
+- **Feito e na `main`:** F1 (base), F2 (builds e código de build), F3 (tier list, confrontos e perfil), F4 (pós-partida e "Minhas builds"), F5 (estado do jogo pelo console e overlay beta), tema Noir e ícone, estúdio de temas (sem a loja).
+- **Minhas builds** (`my_builds.rs`, `my-builds.json` ao lado do `settings.json`): variações por herói salvas a partir da sugerida ou de uma da comunidade, editadas na janela (nome; adicionar, tirar, reordenar e trocar itens de parte entre início, meio, fim e situacional), com o WR de cada item na fase e a diferença para o bloco da mesma fase da build sugerida por WR, e "Copiar build" com o mesmo código e passo a passo. Não grava o `cached_hero_builds.kv3` (nível 2).
 - **Falta conferir no jogo:**
-  - colar o código de build;
+  - colar o código de build (da sugerida, da comunidade e das "Minhas builds");
   - jogar uma partida com `-condebug` para o estado do jogo, o overlay e a abertura automática.
-- **Falta fazer:** "Minhas builds" (variações salvas por herói), gravar em "Minhas builds" (nível 2), scout, timers manuais, Street Brawl, loja de temas da comunidade (precisa de um repositório `deadlock-companion-themes`).
+  - os timers manuais do overlay (`timers.rs`): a tecla com o jogo em foco e os tempos de volta.
+- **Falta fazer:** gravar em "Minhas builds" do jogo (nível 2), escolher a ordem de habilidades no editor das "Minhas builds", scout, loja de temas da comunidade (precisa de um repositório `deadlock-companion-themes`).
+- **Street Brawl:** feito (seletor Normal / Street Brawl em Heróis, Confrontos e Builds, lembrado nas configurações). Fica de fora: overlay (sempre no modo normal), perfil e pós-partida, e detectar o modo da partida pelo console.
 
 ## 7. Fases
 
@@ -174,7 +177,7 @@ As builds ficam no Game Coordinator, com uma cópia local em
     `store.svelte.ts` do lobby (chaves `store.*`).
   - ~~O estúdio e o overlay voltam na F5.~~ O overlay voltou na F5 e o estúdio de temas em seguida (`src/lib/studio/`), sem a
     aba de IA (a skill de temas não voltou) e sem as janelinhas do overlay do LoL.
-  - O atualizador reaproveita a chave pública do lobby-companion: o segredo de assinatura tem de ir para o repo novo.
+  - ~~O atualizador reaproveita a chave pública do lobby-companion.~~ Resolvido: chave própria do deadlock-companion (`plugins.updater.pubkey`), com a privada nos secrets `TAURI_SIGNING_PRIVATE_KEY` e `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`.
   - O SignPath precisa de um projeto novo.
 
 Plano original da F1:
@@ -203,7 +206,7 @@ Plano original da F1:
 
 **Depois**
 - Gravar em "Minhas builds" (nível 2).
-- Street Brawl.
+- ~~Street Brawl.~~ Feito (ver "Estado").
 - Draft (ban e pick), se houver leitura do draft.
 
 ---

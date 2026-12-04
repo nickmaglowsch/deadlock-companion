@@ -76,7 +76,7 @@ class App {
   }
 
   async save(next: Settings) {
-    const statsChanged = next.rankTier !== this.settings?.rankTier || next.days !== this.settings?.days;
+    const statsChanged = next.rankTier !== this.settings?.rankTier || next.days !== this.settings?.days || next.gameMode !== this.settings?.gameMode;
     this.settings = await api.saveSettings(next);
     if (statsChanged) {
       this.stats = null;

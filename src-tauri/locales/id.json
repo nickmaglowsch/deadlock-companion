@@ -23,5 +23,6 @@
   "builds.annotationWr": "WR {wr} · pick {pick}",
   "builds.annotationWpa": "WPA {wpa} · pick {pick}",
   "builds.buildName": "{hero} · Companion ({metric})",
+  "mode.buildDescription": "Dibuat oleh Deadlock Companion dengan data deadlock-api.com: item per fase menurut {metric}, di Street Brawl (semua peringkat).",
   "builds.buildDescription": "Dibuat oleh Deadlock Companion dengan data deadlock-api.com: item per fase menurut {metric}, rank {tier}+ (rata-rata pertandingan)."
 }

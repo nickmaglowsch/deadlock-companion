@@ -23,5 +23,6 @@
   "builds.annotationWr": "WR {wr} · 登场 {pick}",
   "builds.annotationWpa": "WPA {wpa} · 登场 {pick}",
   "builds.buildName": "{hero} · Companion（{metric}）",
+  "mode.buildDescription": "由 Deadlock Companion 使用 deadlock-api.com 数据制作：按 {metric} 的分阶段物品，Street Brawl（所有段位）。",
   "builds.buildDescription": "由 Deadlock Companion 根据 deadlock-api.com 数据生成：按 {metric} 的分阶段物品，段位 {tier}+（对局平均）。"
 }

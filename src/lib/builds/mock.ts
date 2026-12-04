@@ -1,7 +1,8 @@
 // Dados de exemplo da tela de builds para `npm run dev` (sem o backend). Itens e habilidades de verdade
 // (ids, nomes e imagens do deadlock-api), números inventados.
 import { pct, pts, t } from "$lib/i18n/index.svelte";
-import type { CommunityBuild, HeroBuilds, ItemRow, Metric, Phase, PhaseKey, ShopItem, Slot, Suggested } from "./api";
+import { MAX_SECTION, SECTIONS } from "./api";
+import type { BuildSource, CommunityBuild, Compare, HeroBuilds, ItemRow, Metric, MyBuild, MyBuildsView, Phase, PhaseKey, SectionKey, ShopItem, Slot, Suggested } from "./api";
 
 const IMG = "https://assets-bucket.deadlock-api.com/assets-api-res/images/";
 const SLOT: Record<string, Slot> = { w: "weapon", v: "vitality", s: "spirit" };
@@ -53,9 +54,11 @@ function noise(...xs: number[]) {
 }
 
 const PHASES: [PhaseKey, number, number | null, number][] = [["early", 0, 10, 1], ["mid", 10, 20, 2], ["late", 20, null, 3]];
+/** Street Brawl (`?brawl=1`): partidas curtas, fases de 0–5, 5–10 e 10+ min, sem WPA. */
+const BRAWL_PHASES: typeof PHASES = [["early", 0, 5, 1], ["mid", 5, 10, 2], ["late", 10, null, 3]];
 
-function phases(heroId: number, matches: number): Phase[] {
-  return PHASES.map(([key, fromMin, toMin, tierHint], p) => {
+function phases(heroId: number, matches: number, brawl = false): Phase[] {
+  return (brawl ? BRAWL_PHASES : PHASES).map(([key, fromMin, toMin, tierHint], p) => {
     const rows: ItemRow[] = items
       .filter((i) => Math.abs(i.tier - tierHint) <= 1 && noise(heroId, i.id, p) > 0.25)
       .map((i) => {
@@ -66,7 +69,7 @@ function phases(heroId: number, matches: number): Phase[] {
         const half = 0.6 + 2 * noise(i.id, p, 4);
         return {
           id: i.id, wins: Math.round((n * wr) / 100), matches: n, wr, pick, avgBuyS: fromMin * 60 + 400 * noise(i.id, p, 5),
-          wpa: { value: wpa, low: wpa - half, high: wpa + half, purchases: n },
+          wpa: brawl ? null : { value: wpa, low: wpa - half, high: wpa + half, purchases: n },
         };
       })
       .sort((a, b) => b.matches - a.matches);
@@ -95,9 +98,9 @@ function suggest(ph: Phase[], metric: Metric, abilities: number[]): Suggested {
 
 const NAMES = ["Spirit burst, easy mode", "Gun + sustain (patch notes inside)", "Сборка через спирит", "新手推荐出装", "Lane bully → late carry"];
 
-function heroBuilds(heroId: number): HeroBuilds {
+function heroBuilds(heroId: number, brawl = false): HeroBuilds {
   const matches = 20_000 + Math.round(60_000 * noise(heroId, 9));
-  const ph = phases(heroId, matches);
+  const ph = phases(heroId, matches, brawl);
   const abilities = (ABILITIES[(heroId - 1) % ABILITIES.length] ?? ABILITIES[0]).map(([id, name, image]) => ({ id, name, image: IMG + image }));
   const [a, b, c, d] = abilities.map((x) => x.id);
   const common = [a, a, b, b, c, a, d, a, c, b, c, c, b, d, d, d];
@@ -108,14 +111,132 @@ function heroBuilds(heroId: number): HeroBuilds {
     updated: now - i * 86_400 * 9, items: items.filter((it) => noise(heroId, it.id, i, 7) > 0.6).slice(0, 10).map((it) => it.id), code: i === 3 ? null : CODE,
   }));
   return {
-    heroId, matches, tier: 6, days: 14, phases: ph, wpa: true, abilities,
+    heroId, matches, tier: 6, days: 14, phases: ph, wpa: !brawl, abilities, mode: brawl ? "street_brawl" : "normal",
     abilityOrders: { common: { abilities: common, wins: 2100, matches: 4000 }, best: { abilities: best, wins: 690, matches: 1200 } },
-    suggested: [suggest(ph, "wr", common), suggest(ph, "wpa", common)], community, communityOk: true,
+    suggested: brawl ? [suggest(ph, "wr", common)] : [suggest(ph, "wr", common), suggest(ph, "wpa", common)], community, communityOk: true,
   };
 }
 
-/** Comandos da tela de builds (`get_shop_items`, `get_hero_builds`). */
+// ---------- Minhas builds (`my_builds_*`): na memória da página, com a mesma conta do `my_builds.rs`.
+
+const mine = new Map<number, MyBuild[]>();
+
+/** Linha do item na fase da estatística: a da parte ou, no situacional, a fase em que ele é mais comprado. */
+function statRow(ph: Phase[], key: SectionKey, id: number): [PhaseKey, ItemRow] | null {
+  const own = ph.find((p) => p.key === key);
+  if (own) {
+    const r = own.items.find((x) => x.id === id);
+    return r ? [own.key, r] : null;
+  }
+  let best: [PhaseKey, ItemRow] | null = null;
+  for (const p of ph) {
+    const r = p.items.find((x) => x.id === id);
+    if (r && (!best || r.matches > best[1].matches)) best = [p.key, r];
+  }
+  return best;
+}
+
+function pooled(rows: ItemRow[]): number | null {
+  const m = rows.reduce((s, r) => s + r.matches, 0);
+  return m ? (100 * rows.reduce((s, r) => s + r.wins, 0)) / m : null;
+}
+
+function defaultRows(data: HeroBuilds, keys: SectionKey[]): ItemRow[] {
+  const s = data.suggested.find((x) => x.metric === "wr");
+  return (s?.categories ?? []).filter((c) => keys.includes(c.key)).flatMap((c) => c.items.map((i) => statRow(data.phases, c.key, i.id)?.[1]).filter((r): r is ItemRow => !!r));
+}
+
+function bases(data: HeroBuilds): Record<PhaseKey, number | null> {
+  const base = (k: PhaseKey) => pooled(defaultRows(data, [k])) ?? pooled(data.phases.find((p) => p.key === k)?.items ?? []);
+  return { early: base("early"), mid: base("mid"), late: base("late") };
+}
+
+function compare(b: MyBuild, data: HeroBuilds): Compare {
+  const bs = bases(data);
+  const inDefault = new Set(data.suggested.find((x) => x.metric === "wr")?.categories.flatMap((c) => c.items.map((i) => i.id)) ?? []);
+  const diff = (a: number | null, z: number | null) => (a != null && z != null ? a - z : null);
+  const core: ItemRow[] = [];
+  const sections = SECTIONS.map((key) => {
+    const rows: ItemRow[] = [];
+    const list = b.sections[key].map((id) => {
+      const hit = statRow(data.phases, key, id);
+      if (hit) rows.push(hit[1]);
+      return {
+        id, phase: hit?.[0] ?? null, wr: hit?.[1].wr ?? null, pick: hit?.[1].pick ?? null, matches: hit?.[1].matches ?? 0,
+        delta: hit ? diff(hit[1].wr, bs[hit[0]]) : null, inDefault: inDefault.has(id),
+      };
+    });
+    const wr = pooled(rows);
+    const base = key === "situational" ? pooled(defaultRows(data, ["situational"])) : bs[key];
+    if (key !== "situational") core.push(...rows);
+    return { key, items: list, wr, base, delta: diff(wr, base) };
+  });
+  const wr = pooled(core), base = pooled(defaultRows(data, ["early", "mid", "late"]));
+  return { sections, wr, base, delta: diff(wr, base) };
+}
+
+/** Uma variação de exemplo por herói: a sugerida por WR com um item do meio trocado. */
+function seed(heroId: number, data: HeroBuilds): MyBuild[] {
+  const s = data.suggested[0];
+  const sections: Record<SectionKey, number[]> = { early: [], mid: [], late: [], situational: [] };
+  for (const c of s.categories) sections[c.key] = c.items.map((i) => i.id);
+  const used = new Set(Object.values(sections).flat());
+  const swap = data.phases[1].items.find((r) => !used.has(r.id));
+  if (swap && sections.mid.length) sections.mid[sections.mid.length - 1] = swap.id;
+  const extra = data.phases[2].items.filter((r) => !used.has(r.id) && r.id !== swap?.id).slice(0, 2).map((r) => r.id);
+  sections.situational = extra;
+  return [{ id: 1, name: "Mais vida no meio", sections, abilities: s.abilities, origin: "suggested:wr", savedAt: Math.floor(Date.now() / 1000) - 86_400 }];
+}
+
+function clean(b: MyBuild): MyBuild {
+  const seen = new Set<number>();
+  const sections = { early: [], mid: [], late: [], situational: [] } as Record<SectionKey, number[]>;
+  for (const k of SECTIONS) sections[k] = b.sections[k].filter((id) => !seen.has(id) && !!seen.add(id)).slice(0, MAX_SECTION);
+  return { ...b, name: b.name.trim().replace(/\s+/g, " ").slice(0, 40), sections, savedAt: Math.floor(Date.now() / 1000) };
+}
+
+function upsert(list: MyBuild[], b: MyBuild): number {
+  const i = list.findIndex((x) => b.id && x.id === b.id);
+  if (i >= 0) {
+    list[i] = { ...b, name: b.name || list[i].name };
+    return b.id;
+  }
+  if (list.length >= 20) throw "my_builds_full";
+  const id = Math.max(0, ...list.map((x) => x.id)) + 1;
+  list.push({ ...b, id, name: b.name || `Build ${id}` });
+  return id;
+}
+
+function fromSource(data: HeroBuilds, source: BuildSource): MyBuild {
+  const sections: Record<SectionKey, number[]> = { early: [], mid: [], late: [], situational: [] };
+  if (source.kind === "suggested") {
+    const s = data.suggested.find((x) => x.metric === source.metric) ?? data.suggested[0];
+    for (const c of s.categories) sections[c.key].push(...c.items.map((i) => i.id));
+    return { id: 0, name: "", sections, abilities: s.abilities, origin: `suggested:${s.metric}`, savedAt: 0 };
+  }
+  const c = data.community.find((x) => x.id === source.id);
+  for (const id of c?.items ?? []) sections[statRow(data.phases, "situational", id)?.[0] ?? "early"].push(id);
+  return { id: 0, name: c?.name ?? "", sections, abilities: data.abilityOrders.common?.abilities ?? [], origin: `community:${source.id}`, savedAt: 0 };
+}
+
+function myBuilds(cmd: string, args: Record<string, unknown>): MyBuildsView {
+  const heroId = Number(args.heroId);
+  const data = heroBuilds(heroId);
+  if (!mine.has(heroId)) mine.set(heroId, seed(heroId, data));
+  const list = mine.get(heroId)!;
+  let saved: number | null = null;
+  if (cmd === "my_builds_save") saved = upsert(list, clean(args.build as MyBuild));
+  else if (cmd === "my_builds_import") {
+    const b = fromSource(data, args.source as BuildSource);
+    saved = upsert(list, clean({ ...b, name: String(args.name ?? "").trim() || b.name }));
+  } else if (cmd === "my_builds_delete") mine.set(heroId, list.filter((b) => b.id !== Number(args.id)));
+  const builds = mine.get(heroId)!.map((b) => ({ ...b, compare: compare(b, data), code: CODE }));
+  return { heroId, builds, bases: bases(data), saved, max: 20 };
+}
+
+/** Comandos da tela de builds (`get_shop_items`, `get_hero_builds`, `my_builds_*`). */
 export function mockBuilds(cmd: string, args: Record<string, unknown>): unknown {
   if (cmd === "get_shop_items") return items;
-  return heroBuilds(Number(args.heroId));
+  if (cmd.startsWith("my_builds_")) return myBuilds(cmd, args);
+  return heroBuilds(Number(args.heroId), args.gameMode === "street_brawl");
 }

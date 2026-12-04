@@ -23,5 +23,6 @@
   "builds.annotationWr": "WR {wr} · pick {pick}",
   "builds.annotationWpa": "WPA {wpa} · pick {pick}",
   "builds.buildName": "{hero} · Companion ({metric})",
+  "mode.buildDescription": "A Deadlock Companion készítette a deadlock-api.com adataiból: tárgyak fázisonként {metric} szerint, Street Brawlban (minden rang).",
   "builds.buildDescription": "A Deadlock Companion készítette a deadlock-api.com adataiból: tárgyak fázisonként {metric} szerint, rang {tier}+ (meccsátlag)."
 }

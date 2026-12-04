@@ -3,6 +3,7 @@ import type { Hero, HeroStat, Player, Rank, Settings, Status } from "./api";
 import { query } from "./env";
 import { mockMeta } from "./meta/mock";
 import { overlayMock } from "./overlay/mock";
+import { DEFAULT_TIMERS } from "./overlay/api";
 import { mockProfile } from "./profile/mock";
 import { mockMatch } from "./match/mock";
 import { mockBuilds } from "./builds/mock";
@@ -28,7 +29,8 @@ const heroStats: HeroStat[] = heroes.map((h, i) => {
 });
 
 const settings: Settings = {
-  rankTier: 6, days: 14, postGame: true, checkUpdates: true, language: "", clientLocale: "pt_BR", theme: "noir", themeSize: null, overlay: { enabled: false },
+  rankTier: 6, days: 14, postGame: true, checkUpdates: true, language: "", clientLocale: "pt_BR", theme: "noir", themeSize: null, overlay: { enabled: false, timers: structuredClone(DEFAULT_TIMERS) },
+  gameMode: query.get("brawl") === "1" ? "street_brawl" : "normal",
 };
 
 const status = (): Status => ({
@@ -95,11 +97,13 @@ function mockFiles(cmd: string, args: Record<string, unknown>): unknown {
 
 export function mock(cmd: string, args: Record<string, unknown>): unknown {
   if (cmd === "save_download" || cmd === "open_themes_folder") return mockFiles(cmd, args);
+  args = { ...args, gameMode: settings.gameMode }; // o modo das configurações (o backend lê de lá; `?brawl=1`)
   if (cmd.startsWith("meta_")) return mockMeta(cmd, args);
   if (cmd.startsWith("overlay_") || cmd === "get_game_state") return overlayMock(cmd, args);
   if (cmd.startsWith("get_profile")) return mockProfile(cmd);
   if (cmd.startsWith("get_match") || cmd === "take_pending_match") return mockMatch(cmd, args);
   if (cmd === "get_shop_items" || cmd === "get_hero_builds") return mockBuilds(cmd, args);
+  if (cmd.startsWith("my_builds_")) return mockBuilds(cmd, args);
   if (cmd.endsWith("_theme") || cmd.endsWith("_themes") || cmd === "official_themes") return mockThemes(cmd, args);
   if (cmd === "save_settings") return Object.assign(settings, (args as { settings: Settings }).settings);
   const fake: Record<string, unknown> = {

@@ -65,7 +65,7 @@
       </select>
     </label>
     <label class="check"><input type="checkbox" bind:checked={draft.checkUpdates} /> {t("settings.checkUpdates")}</label>
-    <OverlaySettings bind:enabled={draft.overlay.enabled} />
+    <OverlaySettings bind:enabled={draft.overlay.enabled} bind:timers={draft.overlay.timers} />
     <label class="check"><input type="checkbox" bind:checked={draft.postGame} /> {t("match.autoOpen")}</label>
     <label>
       <span>{t("settings.theme")}</span>

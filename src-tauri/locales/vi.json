@@ -23,5 +23,6 @@
   "builds.annotationWr": "WR {wr} · chọn {pick}",
   "builds.annotationWpa": "WPA {wpa} · chọn {pick}",
   "builds.buildName": "{hero} · Companion ({metric})",
+  "mode.buildDescription": "Tạo bởi Deadlock Companion với dữ liệu từ deadlock-api.com: vật phẩm theo giai đoạn theo {metric}, trong Street Brawl (mọi hạng).",
   "builds.buildDescription": "Tạo bởi Deadlock Companion với dữ liệu deadlock-api.com: trang bị theo giai đoạn theo {metric}, rank {tier}+ (trung bình trận)."
 }

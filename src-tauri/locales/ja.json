@@ -23,5 +23,6 @@
   "builds.annotationWr": "WR {wr} · ピック {pick}",
   "builds.annotationWpa": "WPA {wpa} · ピック {pick}",
   "builds.buildName": "{hero} · Companion（{metric}）",
+  "mode.buildDescription": "Deadlock Companion が deadlock-api.com のデータで作成：{metric} によるフェーズ別アイテム、Street Brawl（全ランク）。",
   "builds.buildDescription": "Deadlock Companionが deadlock-api.com のデータで作成：{metric}によるフェーズ別アイテム、ランク{tier}+（試合の平均）。"
 }

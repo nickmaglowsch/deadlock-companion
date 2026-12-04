@@ -206,16 +206,18 @@ impl Dapi {
 
     /// WR, partidas e médias de cada herói nos últimos `days` dias, na faixa de elo (média do lobby).
     pub async fn hero_stats(&self, badge: Badge, days: u32) -> Result<Vec<HeroStat>, Error> {
-        let since = day_floor_ago(days).to_string();
-        let (min, max) = (badge.min.to_string(), badge.max.to_string());
+        self.hero_stats_in(Scope::normal(badge), days).await
+    }
+
+    /// [`Dapi::hero_stats`] no filtro `scope` (elo ou Street Brawl).
+    pub async fn hero_stats_in(&self, scope: Scope, days: u32) -> Result<Vec<HeroStat>, Error> {
         self.get(
-            &query(
+            &stats_query(
                 "/v1/analytics/hero-stats",
-                &[
-                    ("min_unix_timestamp", &since),
-                    ("min_average_badge", &min),
-                    ("max_average_badge", &max),
-                ],
+                &[],
+                day_floor_ago(days),
+                scope,
+                &[],
             ),
             Ttl::Stats,
         )
@@ -269,6 +271,71 @@ impl Badge {
             max: 116,
         }
     }
+}
+
+/// Modo de jogo das estatísticas (`game_mode` do deadlock-api; `normal` é o padrão deles).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, serde::Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum GameMode {
+    #[default]
+    Normal,
+    /// Street Brawl: 4 × 4, partidas de ~15 min (Σ`matches` do `hero-stats` / `total_matches` do
+    /// `game-stats` ≈ 8 em 2026-12-03).
+    StreetBrawl,
+}
+
+/// Filtro das estatísticas: elo (média do lobby) e modo de jogo.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Scope {
+    pub badge: Badge,
+    pub mode: GameMode,
+}
+
+impl Scope {
+    pub fn normal(badge: Badge) -> Scope {
+        Scope {
+            badge,
+            mode: GameMode::Normal,
+        }
+    }
+
+    /// Do tier `tier` (0–11, configurações) para cima, no modo `mode`.
+    pub fn new(tier: u8, mode: GameMode) -> Scope {
+        Scope {
+            badge: Badge::from_tier(tier),
+            mode,
+        }
+    }
+
+    /// Parâmetros do filtro. No modo normal, a faixa de elo, sem `game_mode` (é o padrão: as URLs e o
+    /// cache continuam os de antes). No Street Brawl, só `game_mode=street_brawl`: o deadlock-api não
+    /// guarda `average_badge` desse modo e responde 400 a qualquer filtro de elo.
+    pub fn params(&self) -> Vec<(&'static str, String)> {
+        match self.mode {
+            GameMode::Normal => vec![
+                ("min_average_badge", self.badge.min.to_string()),
+                ("max_average_badge", self.badge.max.to_string()),
+            ],
+            GameMode::StreetBrawl => vec![("game_mode", "street_brawl".into())],
+        }
+    }
+}
+
+/// `path` com `head`, `min_unix_timestamp=since`, o filtro de [`Scope::params`] e `tail`, nessa ordem.
+pub fn stats_query(
+    path: &str,
+    head: &[(&str, &str)],
+    since: u64,
+    scope: Scope,
+    tail: &[(&str, &str)],
+) -> String {
+    let since = since.to_string();
+    let filter = scope.params();
+    let mut params: Vec<(&str, &str)> = head.to_vec();
+    params.push(("min_unix_timestamp", &since));
+    params.extend(filter.iter().map(|(k, v)| (*k, v.as_str())));
+    params.extend_from_slice(tail);
+    query(path, &params)
 }
 
 /// Herói, só o que a janela usa.
@@ -386,6 +453,30 @@ mod tests {
     fn badge_from_tier() {
         assert_eq!(Badge::from_tier(7), Badge { min: 70, max: 116 });
         assert_eq!(Badge::from_tier(99).min, 110);
+    }
+
+    #[test]
+    fn scope_filters_badge_or_mode() {
+        // Modo normal: a mesma URL de antes (sem `game_mode`).
+        assert_eq!(
+            stats_query(
+                "/v1/x",
+                &[("hero_id", "1")],
+                86_400,
+                Scope::new(6, GameMode::Normal),
+                &[("bucket", "b")]
+            ),
+            "/v1/x?hero_id=1&min_unix_timestamp=86400&min_average_badge=60&max_average_badge=116&bucket=b"
+        );
+        // Street Brawl: sem filtro de elo (o deadlock-api recusa).
+        assert_eq!(
+            stats_query("/v1/x", &[], 0, Scope::new(6, GameMode::StreetBrawl), &[]),
+            "/v1/x?min_unix_timestamp=0&game_mode=street_brawl"
+        );
+        assert_eq!(
+            serde_json::to_string(&GameMode::StreetBrawl).unwrap(),
+            "\"street_brawl\""
+        );
     }
 
     #[test]
