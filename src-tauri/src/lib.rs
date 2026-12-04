@@ -9,6 +9,7 @@ pub mod gamelog;
 pub mod i18n;
 pub mod main_window;
 pub mod meta;
+pub mod my_builds;
 pub mod overlay;
 pub mod postgame;
 pub mod profile;
@@ -284,6 +285,10 @@ pub fn run() {
             postgame::take_pending_match,
             builds::get_shop_items,
             builds::get_hero_builds,
+            my_builds::my_builds_list,
+            my_builds::my_builds_save,
+            my_builds::my_builds_import,
+            my_builds::my_builds_delete,
             store::store_items,
             store::official_themes,
             store::store_theme,

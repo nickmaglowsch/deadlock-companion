@@ -7,12 +7,14 @@
   import { num } from "$lib/api";
   import { t } from "$lib/i18n/index.svelte";
   import { builds } from "$lib/builds/state.svelte";
+  import { mine } from "$lib/builds/mine.svelte";
   import HeroPicker from "./builds/HeroPicker.svelte";
   import SuggestedBuild from "./builds/SuggestedBuild.svelte";
   import CopySteps from "./builds/CopySteps.svelte";
   import PhaseItems from "./builds/PhaseItems.svelte";
   import AbilityOrder from "./builds/AbilityOrder.svelte";
   import CommunityBuilds from "./builds/CommunityBuilds.svelte";
+  import MyBuilds from "./builds/MyBuilds.svelte";
   import { scopeHint, scopeText } from "$lib/mode/mode";
   import ModeSwitch from "./parts/ModeSwitch.svelte";
 
@@ -25,6 +27,12 @@
   const hero = $derived(builds.heroId == null ? null : (app.heroById.get(builds.heroId) ?? null));
   const tierName = $derived(app.ranks.find((r) => r.tier === app.settings?.rankTier)?.name ?? "");
   const data = $derived(builds.data?.heroId === builds.heroId ? builds.data : null);
+
+  // Minhas builds depois dos dados da tela (a comparação usa a mesma estatística, já calculada).
+  $effect(() => {
+    const d = data;
+    if (d && !builds.loading) untrack(() => void mine.load(d.heroId));
+  });
 </script>
 
 {#if builds.picking || builds.heroId == null}
@@ -58,6 +66,7 @@
     <div class="stack">
       <SuggestedBuild />
       {#if builds.copied}<CopySteps />{/if}
+      <MyBuilds />
       <div class="cols">
         <PhaseItems />
         <div class="side">
