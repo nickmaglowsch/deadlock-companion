@@ -762,6 +762,7 @@ mod tests {
             }],
             community: Vec::new(),
             community_ok: true,
+            mode: crate::dapi::GameMode::Normal,
         }
     }
 

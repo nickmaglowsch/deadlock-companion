@@ -128,7 +128,7 @@ As builds ficam no Game Coordinator, com uma cópia local em
 | Pós-partida (você × próximo elo) | `metadata` + `player-performance-curve`: almas/min, dano, mortes contra a média do elo, com um texto explicável e sem nota opaca | F4 |
 | Scout | Elo e heróis dos 11 outros jogadores, se o spike confirmar | F5 |
 | Overlay | Checklist da build, habilidades e timers manuais | F5 |
-| ARAM / Desordem | Street Brawl (`game_mode=street_brawl`) | depois |
+| ARAM / Desordem | Street Brawl (`game_mode=street_brawl`): seletor de modo em Heróis, Confrontos e Builds | feito |
 | Temas, estúdio e loja | Reaproveitar inteiro, com um tema novo de cara Deadlock (sem copiar a arte da Valve) | F1 |
 | 28 idiomas | 29 do Deadlock. Os nomes de itens e heróis vêm de `/v1/assets?language=` | F1 |
 | Atualizador, CI, release, assinatura | Reaproveitar inteiro | F1 |
@@ -154,7 +154,8 @@ As builds ficam no Game Coordinator, com uma cópia local em
   - colar o código de build (da sugerida, da comunidade e das "Minhas builds");
   - jogar uma partida com `-condebug` para o estado do jogo, o overlay e a abertura automática.
   - os timers manuais do overlay (`timers.rs`): a tecla com o jogo em foco e os tempos de volta.
-- **Falta fazer:** gravar em "Minhas builds" do jogo (nível 2), escolher a ordem de habilidades no editor das "Minhas builds", scout, Street Brawl, estúdio de temas.
+- **Falta fazer:** gravar em "Minhas builds" do jogo (nível 2), escolher a ordem de habilidades no editor das "Minhas builds", scout, estúdio de temas.
+- **Street Brawl:** feito (seletor Normal / Street Brawl em Heróis, Confrontos e Builds, lembrado nas configurações). Fica de fora: overlay (sempre no modo normal), perfil e pós-partida, e detectar o modo da partida pelo console.
 
 ## 7. Fases
 
@@ -201,7 +202,7 @@ Plano original da F1:
 
 **Depois**
 - Gravar em "Minhas builds" (nível 2).
-- Street Brawl.
+- ~~Street Brawl.~~ Feito (ver "Estado").
 - Draft (ban e pick), se houver leitura do draft.
 
 ---

@@ -54,9 +54,11 @@ function noise(...xs: number[]) {
 }
 
 const PHASES: [PhaseKey, number, number | null, number][] = [["early", 0, 10, 1], ["mid", 10, 20, 2], ["late", 20, null, 3]];
+/** Street Brawl (`?brawl=1`): partidas curtas, fases de 0–5, 5–10 e 10+ min, sem WPA. */
+const BRAWL_PHASES: typeof PHASES = [["early", 0, 5, 1], ["mid", 5, 10, 2], ["late", 10, null, 3]];
 
-function phases(heroId: number, matches: number): Phase[] {
-  return PHASES.map(([key, fromMin, toMin, tierHint], p) => {
+function phases(heroId: number, matches: number, brawl = false): Phase[] {
+  return (brawl ? BRAWL_PHASES : PHASES).map(([key, fromMin, toMin, tierHint], p) => {
     const rows: ItemRow[] = items
       .filter((i) => Math.abs(i.tier - tierHint) <= 1 && noise(heroId, i.id, p) > 0.25)
       .map((i) => {
@@ -67,7 +69,7 @@ function phases(heroId: number, matches: number): Phase[] {
         const half = 0.6 + 2 * noise(i.id, p, 4);
         return {
           id: i.id, wins: Math.round((n * wr) / 100), matches: n, wr, pick, avgBuyS: fromMin * 60 + 400 * noise(i.id, p, 5),
-          wpa: { value: wpa, low: wpa - half, high: wpa + half, purchases: n },
+          wpa: brawl ? null : { value: wpa, low: wpa - half, high: wpa + half, purchases: n },
         };
       })
       .sort((a, b) => b.matches - a.matches);
@@ -96,9 +98,9 @@ function suggest(ph: Phase[], metric: Metric, abilities: number[]): Suggested {
 
 const NAMES = ["Spirit burst, easy mode", "Gun + sustain (patch notes inside)", "Сборка через спирит", "新手推荐出装", "Lane bully → late carry"];
 
-function heroBuilds(heroId: number): HeroBuilds {
+function heroBuilds(heroId: number, brawl = false): HeroBuilds {
   const matches = 20_000 + Math.round(60_000 * noise(heroId, 9));
-  const ph = phases(heroId, matches);
+  const ph = phases(heroId, matches, brawl);
   const abilities = (ABILITIES[(heroId - 1) % ABILITIES.length] ?? ABILITIES[0]).map(([id, name, image]) => ({ id, name, image: IMG + image }));
   const [a, b, c, d] = abilities.map((x) => x.id);
   const common = [a, a, b, b, c, a, d, a, c, b, c, c, b, d, d, d];
@@ -109,9 +111,9 @@ function heroBuilds(heroId: number): HeroBuilds {
     updated: now - i * 86_400 * 9, items: items.filter((it) => noise(heroId, it.id, i, 7) > 0.6).slice(0, 10).map((it) => it.id), code: i === 3 ? null : CODE,
   }));
   return {
-    heroId, matches, tier: 6, days: 14, phases: ph, wpa: true, abilities,
+    heroId, matches, tier: 6, days: 14, phases: ph, wpa: !brawl, abilities, mode: brawl ? "street_brawl" : "normal",
     abilityOrders: { common: { abilities: common, wins: 2100, matches: 4000 }, best: { abilities: best, wins: 690, matches: 1200 } },
-    suggested: [suggest(ph, "wr", common), suggest(ph, "wpa", common)], community, communityOk: true,
+    suggested: brawl ? [suggest(ph, "wr", common)] : [suggest(ph, "wr", common), suggest(ph, "wpa", common)], community, communityOk: true,
   };
 }
 
@@ -236,5 +238,5 @@ function myBuilds(cmd: string, args: Record<string, unknown>): MyBuildsView {
 export function mockBuilds(cmd: string, args: Record<string, unknown>): unknown {
   if (cmd === "get_shop_items") return items;
   if (cmd.startsWith("my_builds_")) return myBuilds(cmd, args);
-  return heroBuilds(Number(args.heroId));
+  return heroBuilds(Number(args.heroId), args.gameMode === "street_brawl");
 }

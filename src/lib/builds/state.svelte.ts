@@ -25,7 +25,7 @@ class Builds {
   private wantedKey(): string | null {
     const s = app.settings;
     if (this.heroId == null || !s) return null;
-    return `${this.heroId}:${s.rankTier}:${s.days}:${app.status?.locale ?? ""}`;
+    return `${this.heroId}:${s.rankTier}:${s.days}:${app.status?.locale ?? ""}:${s.gameMode}`;
   }
 
   select(heroId: number) {

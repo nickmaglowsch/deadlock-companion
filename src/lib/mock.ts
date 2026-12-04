@@ -30,6 +30,7 @@ const heroStats: HeroStat[] = heroes.map((h, i) => {
 
 const settings: Settings = {
   rankTier: 6, days: 14, postGame: true, checkUpdates: true, language: "", clientLocale: "pt_BR", theme: "noir", themeSize: null, overlay: { enabled: false, timers: structuredClone(DEFAULT_TIMERS) },
+  gameMode: query.get("brawl") === "1" ? "street_brawl" : "normal",
 };
 
 const status = (): Status => ({
@@ -82,6 +83,7 @@ function mockThemes(cmd: string, args: Record<string, unknown>): unknown {
 }
 
 export function mock(cmd: string, args: Record<string, unknown>): unknown {
+  args = { ...args, gameMode: settings.gameMode }; // o modo das configurações (o backend lê de lá; `?brawl=1`)
   if (cmd.startsWith("meta_")) return mockMeta(cmd, args);
   if (cmd.startsWith("overlay_") || cmd === "get_game_state") return overlayMock(cmd, args);
   if (cmd.startsWith("get_profile")) return mockProfile(cmd);
