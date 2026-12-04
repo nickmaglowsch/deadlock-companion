@@ -18,6 +18,7 @@ pub mod steam;
 pub mod store;
 pub mod themes;
 pub mod timers;
+pub mod top_builds;
 pub mod update;
 pub mod util;
 
@@ -199,22 +200,31 @@ struct Player {
     matches: Vec<Value>,
 }
 
+/// Partidas do histórico que vão para a janela: o Início filtra por fila (ranqueada, casual…) e
+/// mostra as 50 primeiras do filtro.
+const PLAYER_MATCHES: usize = 300;
+
+/// `refresh`: o botão "Atualizar" (pede de novo sem esperar a validade do cache).
 #[tauri::command]
-async fn get_player(shared: State<'_, Arc<Shared>>) -> Result<Option<Player>, String> {
+async fn get_player(
+    shared: State<'_, Arc<Shared>>,
+    refresh: Option<bool>,
+) -> Result<Option<Player>, String> {
     let Some(account_id) = shared.status.lock().await.steam.account_id else {
         return Ok(None);
     };
+    let refresh = refresh.unwrap_or(false);
     let rank = shared
         .dapi
-        .player_rank(account_id)
+        .player_rank_in(account_id, refresh)
         .await
         .map_err(|e| e.to_string())?;
     let mut matches = shared
         .dapi
-        .match_history(account_id)
+        .match_history_in(account_id, refresh)
         .await
         .map_err(|e| e.to_string())?;
-    matches.truncate(50);
+    matches.truncate(PLAYER_MATCHES);
     Ok(Some(Player {
         account_id,
         rank,
@@ -284,9 +294,11 @@ pub fn run() {
             postgame::get_match,
             postgame::get_match_compare,
             postgame::get_match_items,
+            postgame::get_match_last_win,
             postgame::take_pending_match,
             builds::get_shop_items,
             builds::get_hero_builds,
+            top_builds::get_top_builds,
             my_builds::my_builds_list,
             my_builds::my_builds_save,
             my_builds::my_builds_import,

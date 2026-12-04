@@ -204,7 +204,7 @@ impl MyBuildsFile {
 pub enum Source {
     /// A build sugerida da métrica.
     Suggested { metric: Metric },
-    /// Uma build da comunidade da tela (pelo id que veio do deadlock-api).
+    /// Uma build da comunidade ou do alto elo da tela (pelo id que veio do deadlock-api).
     Community { id: u32 },
 }
 
@@ -654,11 +654,18 @@ pub async fn my_builds_import(
             .iter()
             .find(|s| s.metric == metric)
             .map(from_suggested),
-        Source::Community { id } => data.community.iter().find(|c| c.id == id).map(|c| {
-            from_community(c, &data.phases, |item| {
-                shop.iter().find(|i| i.id == item).map(|i| i.tier)
-            })
-        }),
+        Source::Community { id } => {
+            let tier = |item| shop.iter().find(|i| i.id == item).map(|i| i.tier);
+            match data.community.iter().find(|c| c.id == id) {
+                Some(c) => Some(from_community(c, &data.phases, tier)),
+                // As do alto elo (`top_builds.rs`) vêm do cache por URL: a mesma lista da tela.
+                None => crate::top_builds::top_builds(&shared.dapi, hero_id)
+                    .await
+                    .ok()
+                    .and_then(|t| t.builds.into_iter().find(|b| b.build.id == id))
+                    .map(|b| from_community(&b.build, &data.phases, tier)),
+            }
+        }
     }
     .ok_or_else(|| "build não encontrada".to_string())?;
     if !clean_name(&name).is_empty() {

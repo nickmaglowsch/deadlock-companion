@@ -4,7 +4,7 @@ import { api } from "$lib/api";
 import { DEFAULT, normalize, type Theme } from "./schema";
 
 /** O primeiro é o principal. */
-export const OFFICIAL: readonly string[] = ["noir"];
+export const OFFICIAL: readonly string[] = ["noir", "coringa"];
 export const MAIN = OFFICIAL[0];
 
 const files = import.meta.glob<unknown>("./builtin/*.json", { import: "default", eager: true });

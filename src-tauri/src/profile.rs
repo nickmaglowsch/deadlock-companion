@@ -9,7 +9,7 @@
 //! (intervalo de 95% da sua média). Só diferença fora da margem é marcada como "clara".
 
 use crate::app::Shared;
-use crate::dapi::{Dapi, Error, Ttl, query};
+use crate::dapi::{Dapi, Error, Queue, Ttl, query};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -130,18 +130,54 @@ fn tier_range(tier: u8) -> (u32, u32) {
     (t * 10, (t * 10 + 9).min(116))
 }
 
+/// Partidas de referência: um tier (média do lobby) do modo normal, ou o Street Brawl (sem elo: o
+/// deadlock-api responde 400 a filtro de elo nesse modo).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RefScope {
+    Tier(u8),
+    Brawl,
+}
+
+impl RefScope {
+    fn query(self, path: &str, days: u32) -> String {
+        let since = day_floor_ago(days).to_string();
+        match self {
+            RefScope::Tier(tier) => {
+                let (min, max) = tier_range(tier);
+                let (min, max) = (min.to_string(), max.to_string());
+                query(
+                    path,
+                    &[
+                        ("min_unix_timestamp", &since),
+                        ("min_average_badge", &min),
+                        ("max_average_badge", &max),
+                    ],
+                )
+            }
+            RefScope::Brawl => query(
+                path,
+                &[
+                    ("min_unix_timestamp", &since),
+                    ("game_mode", "street_brawl"),
+                ],
+            ),
+        }
+    }
+}
+
 impl Dapi {
-    /// Os heróis do jogador (histórico todo). `None` = conta protegida (opt-out) ou inexistente.
+    /// Os heróis do jogador (histórico todo) na fila `queue`. `None` = conta protegida (opt-out) ou
+    /// inexistente.
     pub async fn player_hero_stats(
         &self,
         account_id: u32,
+        queue: Queue,
     ) -> Result<Option<Vec<PlayerHeroStat>>, Error> {
         let id = account_id.to_string();
+        let mut params = vec![("account_ids", id.as_str())];
+        params.extend_from_slice(queue.params());
         match self
-            .get(
-                &query("/v1/players/hero-stats", &[("account_ids", &id)]),
-                Ttl::Player,
-            )
+            .get(&query("/v1/players/hero-stats", &params), Ttl::Player)
             .await
         {
             Ok(v) => Ok(Some(v)),
@@ -152,47 +188,29 @@ impl Dapi {
 
     /// Totais de cada herói nas partidas com elo médio no `tier`, nos últimos `days` dias.
     pub async fn tier_hero_stats(&self, tier: u8, days: u32) -> Result<Vec<TierHeroStat>, Error> {
-        let (min, max) = tier_range(tier);
-        let (since, min, max) = (
-            day_floor_ago(days).to_string(),
-            min.to_string(),
-            max.to_string(),
-        );
-        self.get(
-            &query(
-                "/v1/analytics/hero-stats",
-                &[
-                    ("min_unix_timestamp", &since),
-                    ("min_average_badge", &min),
-                    ("max_average_badge", &max),
-                ],
-            ),
-            Ttl::Stats,
-        )
-        .await
+        self.ref_hero_stats(RefScope::Tier(tier), days).await
     }
 
-    /// Duração média (min) das partidas com elo médio no `tier`: a média por herói só tem totais por
-    /// partida, e é com ela que eles viram "por minuto".
+    /// Duração média (min) das partidas com elo médio no `tier`.
     pub async fn tier_minutes(&self, tier: u8, days: u32) -> Result<f64, Error> {
-        let (min, max) = tier_range(tier);
-        let (since, min, max) = (
-            day_floor_ago(days).to_string(),
-            min.to_string(),
-            max.to_string(),
-        );
+        self.ref_minutes(RefScope::Tier(tier), days).await
+    }
+
+    /// Totais de cada herói na referência `scope`, nos últimos `days` dias.
+    pub async fn ref_hero_stats(
+        &self,
+        scope: RefScope,
+        days: u32,
+    ) -> Result<Vec<TierHeroStat>, Error> {
+        self.get(&scope.query("/v1/analytics/hero-stats", days), Ttl::Stats)
+            .await
+    }
+
+    /// Duração média (min) das partidas da referência: a média por herói só tem totais por partida, e
+    /// é com ela que eles viram "por minuto".
+    pub async fn ref_minutes(&self, scope: RefScope, days: u32) -> Result<f64, Error> {
         let rows: Vec<GameStat> = self
-            .get(
-                &query(
-                    "/v1/analytics/game-stats",
-                    &[
-                        ("min_unix_timestamp", &since),
-                        ("min_average_badge", &min),
-                        ("max_average_badge", &max),
-                    ],
-                ),
-                Ttl::Stats,
-            )
+            .get(&scope.query("/v1/analytics/game-stats", days), Ttl::Stats)
             .await?;
         rows.first()
             .map(|r| r.avg_duration_s / 60.0)
@@ -493,9 +511,12 @@ pub struct HeroRef {
 #[serde(rename_all = "camelCase")]
 pub struct HeroesView {
     pub protected: bool,
-    /// Tier da referência (o seu, ou o das configurações se você não tem elo).
+    /// Tier da referência (o seu, ou o das configurações se você não tem elo). No Street Brawl a
+    /// referência é de todos os elos.
     pub tier: u8,
     pub days: u32,
+    /// Fila dos seus números (e, no Street Brawl, da referência).
+    pub queue: Queue,
     pub rows: Vec<HeroRow>,
 }
 
@@ -684,6 +705,7 @@ pub async fn get_profile(shared: State<'_, Arc<Shared>>) -> Result<Option<Overvi
         .map_err(|e| e.to_string())
 }
 
+/// Os seus heróis na fila das configurações (`Settings::queue`).
 #[tauri::command]
 pub async fn get_profile_heroes(
     shared: State<'_, Arc<Shared>>,
@@ -691,16 +713,22 @@ pub async fn get_profile_heroes(
     let Some(id) = account(&shared).await else {
         return Ok(None);
     };
-    let (fallback_tier, days) = {
+    let (fallback_tier, days, queue) = {
         let s = shared.settings.lock().await;
-        (s.rank_tier, s.days)
+        (s.rank_tier, s.days, s.queue)
     };
     let err = |e: Error| e.to_string();
-    let Some(mine) = shared.dapi.player_hero_stats(id).await.map_err(err)? else {
+    let Some(mine) = shared
+        .dapi
+        .player_hero_stats(id, queue)
+        .await
+        .map_err(err)?
+    else {
         return Ok(Some(HeroesView {
             protected: true,
             tier: fallback_tier,
             days,
+            queue,
             rows: Vec::new(),
         }));
     };
@@ -709,9 +737,13 @@ pub async fn get_profile_heroes(
         .map_err(err)?
         .unwrap_or(fallback_tier)
         .max(1);
+    let scope = match queue {
+        Queue::StreetBrawl => RefScope::Brawl,
+        _ => RefScope::Tier(tier),
+    };
     // Sem a referência (rede, API fora), os seus números ainda aparecem.
-    let reference = match shared.dapi.tier_hero_stats(tier, days).await {
-        Ok(rows) => match shared.dapi.tier_minutes(tier, days).await {
+    let reference = match shared.dapi.ref_hero_stats(scope, days).await {
+        Ok(rows) => match shared.dapi.ref_minutes(scope, days).await {
             Ok(minutes) => Some((rows, minutes)),
             Err(_) => None,
         },
@@ -725,6 +757,7 @@ pub async fn get_profile_heroes(
         protected: false,
         tier,
         days,
+        queue,
         rows,
     }))
 }

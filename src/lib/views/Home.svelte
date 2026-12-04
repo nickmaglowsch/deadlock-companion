@@ -1,19 +1,25 @@
 <script lang="ts">
-  // Tela inicial: o seu elo e as suas últimas partidas (conta da Steam aberta, pelo deadlock-api).
-  import { app, splitBadge } from "$lib/app.svelte";
-  import { num, won, type MatchRow } from "$lib/api";
+  // Tela inicial: o seu elo e as suas últimas partidas (conta da Steam aberta, pelo deadlock-api), na fila
+  // escolhida (todas, ranqueadas, casuais ou Street Brawl); o V–D e o WR são das partidas da lista.
+  import { app } from "$lib/app.svelte";
+  import { num, pct, winRate, won, type MatchRow } from "$lib/api";
   import { i18n, t } from "$lib/i18n/index.svelte";
   import { matchView } from "$lib/match/state.svelte";
+  import { inQueue, queue, queueOf } from "$lib/queue/queue";
+  import { rankOf } from "./profile/rank";
+  import QueueSwitch from "./parts/QueueSwitch.svelte";
 
-  const rank = $derived.by(() => {
-    const r = app.player?.rank;
-    if (!r || !r.badge) return null;
-    const { tier, division } = splitBadge(r.badge);
-    return { tier, division, info: app.ranks.find((x) => x.tier === tier) ?? null };
-  });
+  /** Partidas mostradas (o backend manda mais, para o filtro ter de onde tirar). */
+  const SHOW = 50;
 
-  const matches = $derived(app.player?.matches ?? []);
+  const rank = $derived(app.player?.rank?.badge ? rankOf(app.player.rank.badge) : null);
+
+  const matches = $derived((app.player?.matches ?? []).filter((m) => inQueue(m, queue())).slice(0, SHOW));
   const wins = $derived(matches.filter(won).length);
+  const tag = (m: MatchRow) => {
+    const q = queueOf(m);
+    return q ? t(`queue.tag.${q}`) : t("queue.tag.other");
+  };
 
   const minutes = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
   const when = (unix: number) => new Date(unix * 1000).toLocaleString(i18n.tag, { dateStyle: "short", timeStyle: "short" });
@@ -27,11 +33,11 @@
   </section>
 {:else}
   <section class="lc-card rank">
-    {#if rank?.info}
-      <img src={rank.info.images.small_webp ?? rank.info.images.small} alt="" />
+    {#if rank}
+      {#if rank.image}<img src={rank.image} alt="" />{/if}
       <div>
         <div class="lc-label">{t("home.rank")}</div>
-        <b class="lc-head" style:color={rank.info.color}>{rank.info.name} {rank.division}</b>
+        <b class="lc-head" style:color={rank.color}>{rank.label}</b>
       </div>
     {:else}
       <div>
@@ -43,9 +49,12 @@
       <div class="lc-stats summary">
         <div><b>{matches.length}</b><span>{t("home.games")}</span></div>
         <div><b class:up={wins * 2 > matches.length} class:down={wins * 2 < matches.length}>{wins}–{matches.length - wins}</b><span>{t("home.record")}</span></div>
+        <div><b class:up={wins * 2 > matches.length} class:down={wins * 2 < matches.length}>{pct(winRate(wins, matches.length))}</b><span>{t("home.winRate")}</span></div>
       </div>
     {/if}
-    <button class="refresh" onclick={() => app.loadPlayer()} disabled={app.playerLoading}>{t("common.refresh")}</button>
+    <button class="refresh" onclick={() => app.loadPlayer(true)} disabled={app.playerLoading} title={t("home.refreshHint")}>
+      {app.playerLoading ? t("common.loading") : t("common.refresh")}
+    </button>
   </section>
 
   {#if app.playerError}
@@ -53,7 +62,10 @@
   {/if}
 
   <section class="lc-card list">
-    <div class="lc-label">{t("home.recent")}</div>
+    <div class="list-head">
+      <div class="lc-label">{t("home.recent")}</div>
+      <QueueSwitch />
+    </div>
     {#if !matches.length && !app.playerLoading}
       <p class="muted">{t("home.noMatches")}</p>
     {/if}
@@ -63,6 +75,7 @@
         {#if hero?.icon}<img src={hero.icon} alt="" />{:else}<span class="ph"></span>{/if}
         <span class="hero">{hero?.name ?? `#${m.hero_id}`}</span>
         <span class="result">{won(m) ? t("home.win") : t("home.loss")}</span>
+        <span class="tag" class:ranked={queueOf(m) === "ranked"}>{tag(m)}</span>
         <span class="kda">{kda(m)}</span>
         <span class="muted">{num(m.net_worth)} {t("home.souls")}</span>
         <span class="muted">{minutes(m.match_duration_s)}</span>
@@ -78,10 +91,11 @@
   .rank { display: flex; align-items: center; gap: 14px; }
   .rank img { width: 56px; height: 56px; object-fit: contain; }
   .rank b { font-size: var(--t-xl); }
-  .summary { margin-inline-start: auto; min-width: 200px; }
+  .summary { margin-inline-start: auto; min-width: 280px; }
   .refresh { margin-inline-start: 8px; }
   .list { display: grid; gap: 4px; }
-  .row { display: grid; grid-template-columns: 28px 1.4fr 0.8fr 0.9fr 1fr 0.6fr 1.2fr; align-items: center; gap: 10px; padding: 4px 6px; border-radius: var(--r-sm); border-inline-start: 3px solid transparent; }
+  .list-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
+  .row { display: grid; grid-template-columns: 28px 1.4fr 0.8fr 0.8fr 0.9fr 1fr 0.6fr 1.2fr; align-items: center; gap: 10px; padding: 4px 6px; border-radius: var(--r-sm); border-inline-start: 3px solid transparent; }
   button.row { width: 100%; text-align: start; color: inherit; background: none; border: none; border-inline-start: 3px solid transparent; }
   button.row:hover { background: var(--panel-2); }
   .row.win { border-inline-start-color: var(--good); }
@@ -90,5 +104,7 @@
   .row.win .result { color: var(--good); }
   .row.loss .result { color: var(--bad); }
   .hero { font-weight: 600; }
+  .tag { justify-self: start; padding: 1px 6px; border: 1px solid var(--line); border-radius: var(--r-pill); font-size: var(--t-2xs); color: var(--muted); }
+  .tag.ranked { color: var(--gold); border-color: var(--gold-dim); }
   .when { text-align: end; font-size: var(--t-xs); }
 </style>

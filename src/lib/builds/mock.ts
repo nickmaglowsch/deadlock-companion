@@ -237,6 +237,11 @@ function myBuilds(cmd: string, args: Record<string, unknown>): MyBuildsView {
 /** Comandos da tela de builds (`get_shop_items`, `get_hero_builds`, `my_builds_*`). */
 export function mockBuilds(cmd: string, args: Record<string, unknown>): unknown {
   if (cmd === "get_shop_items") return items;
+  if (cmd === "get_top_builds") {
+    const heroId = Number(args.heroId);
+    const list = heroBuilds(heroId, false).community.slice(0, 5);
+    return { heroId, tier: 10, days: 30, builds: list.map((b, i) => ({ ...b, matches: 420 - i * 70, wins: Math.round((420 - i * 70) * (0.55 - i * 0.02)), players: 40 - i * 6 })) };
+  }
   if (cmd.startsWith("my_builds_")) return myBuilds(cmd, args);
   return heroBuilds(Number(args.heroId), args.gameMode === "street_brawl");
 }

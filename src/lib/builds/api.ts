@@ -37,6 +37,12 @@ export interface Suggested { metric: Metric; name: string; categories: Suggested
 /** Build publicada (nome escrito pelo autor: só texto). */
 export interface CommunityBuild { id: number; version: number; name: string; weeklyFavorites: number; favorites: number; updated: number | null; items: number[]; code: string | null }
 
+/** Build do alto elo (`top_builds.rs`): partidas, vitórias e jogadores diferentes que a usaram. */
+export interface TopBuild extends CommunityBuild { matches: number; wins: number; players: number }
+
+/** As builds que os jogadores das partidas de elo alto (média do lobby ≥ `tier`) mais usaram, no modo normal. */
+export interface TopBuilds { heroId: number; tier: number; days: number; builds: TopBuild[] }
+
 export interface HeroBuilds {
   heroId: number;
   matches: number;
@@ -98,6 +104,7 @@ export const MY_BUILDS_FULL = "my_builds_full";
 export const buildsApi = {
   shopItems: () => call<ShopItem[]>("get_shop_items"),
   heroBuilds: (heroId: number) => call<HeroBuilds>("get_hero_builds", { heroId }),
+  topBuilds: (heroId: number) => call<TopBuilds>("get_top_builds", { heroId }),
   myBuilds: (heroId: number) => call<MyBuildsView>("my_builds_list", { heroId }),
   saveMyBuild: (heroId: number, build: MyBuild) => call<MyBuildsView>("my_builds_save", { heroId, build }),
   importMyBuild: (heroId: number, source: BuildSource, name: string) => call<MyBuildsView>("my_builds_import", { heroId, source, name }),

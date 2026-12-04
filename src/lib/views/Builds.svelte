@@ -1,7 +1,7 @@
 <script lang="ts">
   // Tela de builds (F2): escolha do herói e, no elo e período das configurações, a build sugerida (com o
   // código para "Colar build" no jogo), os itens por fase com WR/WPA, a ordem de habilidades e as builds
-  // da comunidade. Outras telas abrem um herói aqui por `openHero` (`$lib/builds/state.svelte`).
+  // do alto elo e da comunidade. Outras telas abrem um herói aqui por `openHero` (`$lib/builds/state.svelte`).
   import { untrack } from "svelte";
   import { app } from "$lib/app.svelte";
   import { num } from "$lib/api";
@@ -14,6 +14,7 @@
   import PhaseItems from "./builds/PhaseItems.svelte";
   import AbilityOrder from "./builds/AbilityOrder.svelte";
   import CommunityBuilds from "./builds/CommunityBuilds.svelte";
+  import TopBuilds from "./builds/TopBuilds.svelte";
   import MyBuilds from "./builds/MyBuilds.svelte";
   import { scopeHint, scopeText } from "$lib/mode/mode";
   import ModeSwitch from "./parts/ModeSwitch.svelte";
@@ -71,6 +72,7 @@
         <PhaseItems />
         <div class="side">
           <AbilityOrder />
+          <TopBuilds />
           <CommunityBuilds />
         </div>
       </div>

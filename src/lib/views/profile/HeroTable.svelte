@@ -5,6 +5,7 @@
   import { i18n, pts, t } from "$lib/i18n/index.svelte";
   import type { HeroesView, HeroRow } from "$lib/profile/api";
   import { tierName } from "./rank";
+  import QueueSwitch from "../parts/QueueSwitch.svelte";
 
   let { data }: { data: HeroesView } = $props();
 
@@ -30,8 +31,9 @@
     }
   }
 
-  const tier = $derived(tierName(data.tier));
+  const tier = $derived(data.queue === "street_brawl" ? t("queue.brawlRef") : tierName(data.tier));
   const period = $derived(t("settings.daysN", { count: data.days }));
+  const queueLabel = $derived(t(`queue.${data.queue}`));
   const when = (unix: number) => new Date(unix * 1000).toLocaleDateString(i18n.tag, { dateStyle: "short" });
   const cols: [Num, (x: number) => string, number][] = [
     ["winRate", pct, 1],
@@ -42,11 +44,14 @@
 </script>
 
 <section class="lc-card card">
-  <div class="lc-label">{t("profile.heroesTitle")}</div>
+  <div class="head">
+    <div class="lc-label">{t("profile.heroesTitle")}</div>
+    <QueueSwitch />
+  </div>
   {#if !data.rows.length}
     <p class="muted">{t("profile.noHeroes")}</p>
   {:else}
-    <p class="muted note">{t("profile.scope", { tier, period })} <span class="hint" title={t("heroes.badgeHint")}>ⓘ</span></p>
+    <p class="muted note">{t("profile.queueScope", { queue: queueLabel })} · {t("profile.scope", { tier, period })} <span class="hint" title={data.queue === "street_brawl" ? t("mode.noBadgeHint") : t("heroes.badgeHint")}>ⓘ</span></p>
     <table>
       <thead>
         <tr>
@@ -88,6 +93,7 @@
 
 <style>
   .card { padding: 12px 14px; }
+  .head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
   .note { margin: 4px 0 8px; font-size: var(--t-xs); }
   .hint { cursor: help; }
   table { width: 100%; border-collapse: collapse; }

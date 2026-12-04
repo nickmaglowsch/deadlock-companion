@@ -65,6 +65,17 @@ export interface Compare {
   metrics: Metric[];
 }
 
+/** A sua última vitória com o herói da partida (`postgame::get_match_last_win`), com os mesmos números do Resumo. */
+export interface LastWin {
+  matchId: number;
+  startTime: number;
+  durationS: number;
+  kills: number;
+  deaths: number;
+  assists: number;
+  values: { id: MetricId; value: number }[];
+}
+
 export interface ItemAsset {
   id: number;
   name: string;
@@ -81,6 +92,8 @@ export const matchApi = {
   /** `tier`: undefined = o sugerido, -1 = todos os elos, 0–11 = o tier. */
   compare: (matchId: number, tier?: number) => call<Compare | null>("get_match_compare", { matchId, tier: tier ?? null }),
   items: () => call<ItemAsset[]>("get_match_items"),
+  /** null: nenhuma vitória com o herói no histórico antes desta partida. */
+  lastWin: (matchId: number) => call<LastWin | null>("get_match_last_win", { matchId }),
   /** A partida que a abertura automática deixou esperando a janela. */
   takePending: () => call<number | null>("take_pending_match"),
   onOpen: (cb: (matchId: number) => void) => on<number>("match-open", cb),

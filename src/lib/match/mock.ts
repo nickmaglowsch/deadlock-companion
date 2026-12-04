@@ -97,6 +97,14 @@ export function mockMatch(cmd: string, args: Record<string, unknown>): unknown {
   if (cmd === "get_match") return match(args.matchId as number);
   if (cmd === "get_match_compare") return compare(args.matchId as number, (args.tier as number | null) ?? null);
   if (cmd === "get_match_items") return items;
+  if (cmd === "get_match_last_win") {
+    const id = args.matchId as number;
+    const m = match(id);
+    return {
+      matchId: id - 3, startTime: (m?.startTime ?? 0) - 3 * 5400, durationS: 1980, kills: 9, deaths: 3, assists: 14,
+      values: [{ id: "souls", value: 1210 }, { id: "lastHits", value: 6.1 }, { id: "damage", value: 1480 }, { id: "deaths", value: 3 }, { id: "ka", value: 23 }],
+    };
+  }
   if (cmd === "take_pending_match") return query.has("partida") ? 9_000_000 + Number(query.get("partida") || 0) : null;
   return undefined;
 }

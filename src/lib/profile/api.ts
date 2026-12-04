@@ -37,7 +37,8 @@ export interface HeroRow {
   reference: HeroRef | null;
 }
 
-export interface HeroesView { protected: boolean; tier: number; days: number; rows: HeroRow[] }
+/** `queue`: fila dos seus números; no Street Brawl a referência é de todos os elos. */
+export interface HeroesView { protected: boolean; tier: number; days: number; queue: import("$lib/api").Settings["queue"]; rows: HeroRow[] }
 
 export type MetricKey = "kills" | "deaths" | "assists" | "souls" | "lastHits";
 

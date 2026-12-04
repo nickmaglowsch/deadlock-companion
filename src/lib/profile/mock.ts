@@ -20,15 +20,18 @@ function overview(): Overview {
   };
 }
 
-function heroes(): HeroesView {
-  if (query.get("protegido") === "1") return { protected: true, tier: 6, days: 14, rows: [] };
+function heroes(queue: HeroesView["queue"]): HeroesView {
+  if (query.get("protegido") === "1") return { protected: true, tier: 6, days: 14, queue, rows: [] };
+  // Cada fila com uma parte das partidas (números inventados).
+  const share = { all: 1, ranked: 0.4, casual: 0.5, street_brawl: 0.1 }[queue];
   return {
     protected: false,
+    queue,
     tier: unranked() ? 6 : 7,
     days: 14,
     rows: [1, 2, 3, 4, 5, 6, 7, 8].map((heroId, i) => ({
       heroId,
-      matches: 60 - i * 7,
+      matches: Math.max(1, Math.round((60 - i * 7) * share)),
       winRate: 47 + ((i * 5) % 11),
       kda: 2.1 + ((i * 3) % 7) / 5,
       soulsPerMin: 1050 + i * 21,
@@ -56,10 +59,10 @@ function vsNext(): VsNext | null {
   };
 }
 
-/** `get_profile*` (o resto cai no `mock()` geral). */
-export function mockProfile(cmd: string): unknown {
+/** `get_profile*` (o resto cai no `mock()` geral). `queue`: a fila salva nas configurações do mock. */
+export function mockProfile(cmd: string, queue: HeroesView["queue"]): unknown {
   if (cmd === "get_profile") return overview();
-  if (cmd === "get_profile_heroes") return heroes();
+  if (cmd === "get_profile_heroes") return heroes(queue);
   if (cmd === "get_profile_vs_next") return vsNext();
   return undefined;
 }
