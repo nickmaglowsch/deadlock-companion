@@ -132,6 +132,16 @@ i18n, atualizador e CI vieram de lá. O plano por fases está em [PLAN.md](PLAN.
   players` (a build escolhida no início da partida, só builds que estão no banco deles; sem `game_mode`). A build vem de
   `/v1/builds?hero_id=&build_id=&only_latest=true` (busca no banco, nunca o Game Coordinator).
 
+## Fatos verificados (2026-12-05)
+- `/v1/analytics/hero-build-stats` não aceita `game_mode`: o openapi só lista `match_mode` (`unranked`, `private_lobby`,
+  `coop_bot`, `ranked`, `server_test`, `tutorial`, `hero_labs`) e `&game_mode=street_brawl` é ignorado (mesmo resultado).
+  Por isso "Builds do alto elo" fica no modo normal (com o aviso no Street Brawl) e a #20 foi fechada.
+- **Vigia do deadlock-api** (`scripts/upstream-watch.mjs` + `.github/workflows/upstream-watch.yml`, toda segunda e à
+  mão): lê o openapi e diz se `hero-build-stats`, `item-wpa-stats` e `/v1/builds` passaram a aceitar o modo
+  (`game_mode`, ou Street Brawl no `match_mode`). Quando o `hero-build-stats` aceitar, **reabre a #20** com um comentário
+  (uma vez só: marca `<!-- upstream-watch:… -->`); as outras só aparecem no resumo do job. Rota que sumiu do openapi
+  faz o job falhar. Lacuna nova sem o modo: uma entrada em `GAPS` do script (com a issue, se houver). Não gera versão.
+
 ## Ambiente deste PC
 - Rust via rustup, VS Build Tools 2022 (C++), Node 24.
 
@@ -153,4 +163,5 @@ cargo run -- --build-code infernus [wr|wpa] [brawl]   # build sugerida e o códi
 cargo run -- --gamelog [console.log]          # estados da partida lidos do console (-condebug)
 node scripts/serve-site.mjs   # o site (site/) em http://localhost:4321
 node scripts/site-themes.mjs  # refaz site/assets/themes.js e noir.css a partir do código de temas do app
+node scripts/upstream-watch.mjs [--file openapi.json]  # o deadlock-api já aceita o modo onde hoje não aceita?
 ```
