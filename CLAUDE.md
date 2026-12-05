@@ -15,7 +15,7 @@ i18n, atualizador e CI vieram de lá. O plano por fases está em [PLAN.md](PLAN.
 | Fila das suas partidas (todas / ranqueadas / casuais / Street Brawl) no Início, em "Seus heróis" e em "Você contra o próximo elo" do Perfil (lembrada em `Settings::queue`; a fila de uma partida do histórico é `Queue::of`, igual a `queueOf` em `lib/queue/`) | `dapi.rs` (`Queue`) | `views/parts/QueueSwitch.svelte`, `lib/queue/` |
 | Heróis: tier list (nota S+…D por WR ajustado pela amostra, tendência) | `meta.rs` | `views/Heroes.svelte`, `lib/meta/` |
 | Builds: itens por fase (WR/WPA), habilidades, builds da comunidade, "Copiar build" | `builds.rs`, `build_code.rs` | `views/Builds.svelte`, `views/builds/`, `lib/builds/` |
-| Builds do alto elo (à moda do mod "Better Builds"): as builds publicadas mais usadas nas partidas de Ascendente+ (senão Fantasma+), com WR; só modo normal | `top_builds.rs` | `views/builds/TopBuilds.svelte` |
+| Builds do alto elo (à moda do mod "Better Builds"), duas fontes num seletor (lembradas em `Settings::top_source`/`top_region`): **Elo alto** (padrão), as builds publicadas mais usadas nas partidas de Ascendente+ (senão Fantasma+), com WR; **Jogadores do topo** (issue #17), as usadas pelos 30 primeiros do leaderboard do herói na região escolhida e as que os 5 primeiros publicaram, com o lugar do autor (nunca o nome); só modo normal | `top_builds.rs` | `views/builds/TopBuilds.svelte` |
 | Minhas builds: variações por herói (`my-builds.json`), editor, diferença de WR de cada item para a sugerida | `my_builds.rs` | `views/builds/MyBuilds.svelte`, `ItemPicker.svelte`, `lib/builds/mine.svelte.ts` |
 | Confrontos: counters e sinergias | `meta.rs` | `views/Matchups.svelte` |
 | Modo Normal / Street Brawl em Heróis, Confrontos e Builds (lembrado em `Settings::game_mode`) | `dapi.rs` (`GameMode`, `Scope`) | `views/parts/ModeSwitch.svelte`, `lib/mode/` |
@@ -37,7 +37,9 @@ i18n, atualizador e CI vieram de lá. O plano por fases está em [PLAN.md](PLAN.
 - **deadlock-api** (`dapi.rs`): cache em disco por URL (assets 24 h, estatística 3 h, jogador 10 min), uma requisição por
   vez com folga, `429`/`503` respeitam `Retry-After`, faixas de tempo arredondadas ao dia. **Nunca** `force_refetch`;
   **nunca** buscar build por id inventado (10 erros/h = 24 h de bloqueio de GC). Jogador protegido (opt-out) = 403 = `None`,
-  sem quebrar a tela. Só vai o que a consulta precisa: herói, filtros e o account id do próprio jogador.
+  sem quebrar a tela. Só vai o que a consulta precisa: herói, filtros e o account id do próprio jogador (e, nos "Jogadores do
+  topo", os account ids que o leaderboard do próprio deadlock-api deu). Resposta com nome de outro jogador (leaderboard)
+  não vai inteira para o cache: `Dapi::get_reduced` guarda só o que a tela usa.
 - **Elo nas estatísticas** é a **média do lobby** (`average_badge` 0–116: dezena = tier 0–11, unidade = divisão). Dizer isso
   na interface sempre que houver filtro de elo.
 - **Street Brawl** (`game_mode=street_brawl`, via `dapi::Scope`): **sem** filtro de elo (o deadlock-api responde 400 a
@@ -141,6 +143,18 @@ i18n, atualizador e CI vieram de lá. O plano por fases está em [PLAN.md](PLAN.
   (`game_mode`, ou Street Brawl no `match_mode`). Quando o `hero-build-stats` aceitar, **reabre a #20** com um comentário
   (uma vez só: marca `<!-- upstream-watch:… -->`); as outras só aparecem no resumo do job. Rota que sumiu do openapi
   faz o job falhar. Lacuna nova sem o modo: uma entrada em `GAPS` do script (com a issue, se houver). Não gera versão.
+- Issue #17: o mod **Better Builds** (gamebanana.com/mods/725437, de paul lock) não traz lista fixa de builds: a aba "High Elo"
+  pede a lista a um relay (`builds.braydendwyer.com`, que usa o deadlock-api) e mostra as builds **escritas por um
+  "jogador confiável" ou usadas por pelo menos dois deles** (últimos 14 dias), com ordem "Best" pelo elo do autor e uso.
+  "Confiável" = jogadores do leaderboard (NA e EU), da Night Shift (DLNS) e **contas escolhidas à mão**. Fonte: o código
+  da integração no QOL Lock (github.com/civo7/QOLLOCK, `docs/features/ql_better_builds.md` e
+  `panorama/scripts/manifests/ql_better_builds/{relay,rows,browser}.js`), lido como texto; o `build_gem.zip` não foi baixado.
+- `/v1/leaderboard/{Europe|NAmerica|SAmerica|Asia|Oceania}/{hero_id}` → `entries[]` com `account_name`, `rank` (lugar) e
+  `possible_account_ids` (o nome não é único: só a entrada com **um** id serve; ~metade no top 30 da Europa).
+  Atualiza de hora em hora. O do herói difere do geral (`/v1/leaderboard/{região}`, 1000 entradas).
+- `hero-build-stats` aceita `account_ids=a,b,c`: `players` vira quantos desses jogadores usaram a build.
+- `/v1/builds?author_id=&hero_id=&only_latest=true` (banco): os primeiros do leaderboard quase nunca publicam builds do
+  herói (0 em 11 testados no Infernus/Europa); a fonte do topo vale mais pelo uso que pela autoria.
 
 ## Ambiente deste PC
 - Rust via rustup, VS Build Tools 2022 (C++), Node 24.
@@ -152,7 +166,7 @@ npm run dev                  # só a UI no navegador, com dados de src/lib/mock.
                              # ?lang=ja_JP outro idioma · ?semconta=1 sem conta da Steam · ?jogo=1 Deadlock aberto
                              # ?janela=1 mostra os botões da janela · ?partida=1 a tela da partida
                              # ?overlay=1 o overlay (&fase=matchIntro, &timers=0) · ?protegido=1 / ?semelo=1 no perfil
-                             # ?brawl=1 abre no modo Street Brawl
+                             # ?brawl=1 abre no modo Street Brawl · ?topo=1 "Builds do alto elo" nos jogadores do topo
                              # ?estudio=1 o estúdio de temas (temas salvos no localStorage) · ?tema=<id> outro tema
                              # ?tela=herois|builds|confrontos|perfil · &aba=scoreboard · &semvitoria=1 sem vitória anterior (com ?partida=1)
                              # ?dialogo=config as configurações (&secao=app|dados|partida|overlay|sobre) · ?update=1 o aviso de versão nova
@@ -161,6 +175,7 @@ cd src-tauri && cargo test && cargo clippy --all-targets -- -D warnings
 cargo run -- --diag          # Steam (conta, jogo aberto, idioma, pasta), heróis, estatística (e a do Street Brawl) e o seu elo/histórico
 cargo run -- --build-code infernus [wr|wpa] [brawl]   # build sugerida e o código para "Colar build" no jogo
 cargo run -- --gamelog [console.log]          # estados da partida lidos do console (-condebug)
+cargo run -- --top-builds infernus [topo] [europe|north_america|south_america|asia|oceania]   # o cartão "Builds do alto elo"
 node scripts/serve-site.mjs   # o site (site/) em http://localhost:4321
 node scripts/site-themes.mjs  # refaz site/assets/themes.js e noir.css a partir do código de temas do app
 node scripts/upstream-watch.mjs [--file openapi.json]  # o deadlock-api já aceita o modo onde hoje não aceita?

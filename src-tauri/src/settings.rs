@@ -31,6 +31,10 @@ pub struct Settings {
     pub queue: crate::dapi::Queue,
     /// Referência do Resumo da partida: a última vitória com o herói ou a média das últimas.
     pub match_reference: crate::postgame::Reference,
+    /// Fonte do cartão "Builds do alto elo": a estatística do elo alto ou os jogadores do topo.
+    pub top_source: crate::top_builds::TopSource,
+    /// Região do leaderboard na fonte dos jogadores do topo.
+    pub top_region: crate::top_builds::Region,
 }
 
 impl Default for Settings {
@@ -48,6 +52,8 @@ impl Default for Settings {
             game_mode: Default::default(),
             queue: Default::default(),
             match_reference: Default::default(),
+            top_source: Default::default(),
+            top_region: Default::default(),
         }
     }
 }
@@ -120,6 +126,12 @@ mod tests {
         assert_eq!(s.match_reference, crate::postgame::Reference::LastWin);
         let s: Settings = serde_json::from_str(r#"{"matchReference": "recent_wins"}"#).unwrap();
         assert_eq!(s.match_reference, crate::postgame::Reference::RecentWins);
+        assert_eq!(s.top_source, crate::top_builds::TopSource::Stats);
+        let s: Settings =
+            serde_json::from_str(r#"{"topSource": "leaders", "topRegion": "south_america"}"#)
+                .unwrap();
+        assert_eq!(s.top_source, crate::top_builds::TopSource::Leaders);
+        assert_eq!(s.top_region, crate::top_builds::Region::SouthAmerica);
     }
 
     #[test]
