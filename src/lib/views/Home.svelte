@@ -2,7 +2,7 @@
   // Tela inicial: o seu elo e as suas últimas partidas (conta da Steam aberta, pelo deadlock-api), na fila
   // escolhida (todas, ranqueadas, casuais ou Street Brawl); o V–D e o WR são das partidas da lista.
   import { app } from "$lib/app.svelte";
-  import { num, pct, winRate, won, type MatchRow } from "$lib/api";
+  import { api, num, pct, winRate, won, type MatchRow } from "$lib/api";
   import { i18n, t } from "$lib/i18n/index.svelte";
   import { matchView } from "$lib/match/state.svelte";
   import { inQueue, queue, queueOf } from "$lib/queue/queue";
@@ -11,6 +11,10 @@
 
   /** Partidas mostradas (o backend manda mais, para o filtro ter de onde tirar). */
   const SHOW = 50;
+  /** Prioridade do deadlock-api (Patreon): lá a conta ganha o convite de amizade de um bot e o histórico ao vivo. */
+  const PATRON = "https://deadlock-api.com/patron";
+  /** Ferramenta de ingestão (grátis, de código aberto): envia cada partida nova assim que o jogo a carrega. */
+  const INGEST = "https://deadlock-api.com/ingest-cache";
 
   const rank = $derived(app.player?.rank?.badge ? rankOf(app.player.rank.badge) : null);
 
@@ -61,6 +65,17 @@
     <p class="down">{t("common.error", { error: app.playerError })}</p>
   {/if}
 
+  <!-- Por que a partida nova demora (issue #19): só quem é amigo de um bot do deadlock-api tem o histórico lido
+       ao vivo da Steam. O app só explica e abre as páginas; não fala com a Steam nem com o bot. -->
+  <details class="lc-card slow">
+    <summary>{t("home.slowTitle")}</summary>
+    <p class="muted">{t("home.slowText")}</p>
+    <div class="slow-links">
+      <button onclick={() => api.openUrl(PATRON)}>{t("home.slowPatron")}</button>
+      <button onclick={() => api.openUrl(INGEST)}>{t("home.slowIngest")}</button>
+    </div>
+  </details>
+
   <section class="lc-card list">
     <div class="list-head">
       <div class="lc-label">{t("home.recent")}</div>
@@ -93,6 +108,10 @@
   .rank b { font-size: var(--t-xl); }
   .summary { margin-inline-start: auto; min-width: 280px; }
   .refresh { margin-inline-start: 8px; }
+  .slow { padding: 8px 14px; }
+  .slow summary { cursor: pointer; color: var(--gold); font-size: var(--t-sm); }
+  .slow p { margin: 8px 0; font-size: var(--t-sm); }
+  .slow-links { display: flex; gap: 8px; flex-wrap: wrap; }
   .list { display: grid; gap: 4px; }
   .list-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
   .row { display: grid; grid-template-columns: 28px 1.4fr 0.8fr 0.8fr 0.9fr 1fr 0.6fr 1.2fr; align-items: center; gap: 10px; padding: 4px 6px; border-radius: var(--r-sm); border-inline-start: 3px solid transparent; }
