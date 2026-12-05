@@ -1,11 +1,12 @@
 // Dados de exemplo do perfil para `npm run dev` (números inventados). `?protegido=1` simula conta
-// com opt-out; `?semelo=1`, conta sem ranqueada.
+// com opt-out; `?semelo=1`, conta sem ranqueada; `?semranqueada=1`, só 2 casuais (issue #18: filas vazias).
 import { query } from "$lib/env";
 import type { HeroesView, Overview, VsNext } from "./api";
 
 const now = Math.floor(Date.now() / 1000);
 const day = 86_400;
 const unranked = () => query.get("semelo") === "1";
+const onlyCasual = () => query.get("semranqueada") === "1";
 
 function overview(): Overview {
   if (query.get("protegido") === "1") return { accountId: 12345, protected: true, badge: null, history: [], percentile: null };
@@ -24,14 +25,16 @@ function heroes(queue: HeroesView["queue"]): HeroesView {
   if (query.get("protegido") === "1") return { protected: true, tier: 6, days: 14, queue, rows: [] };
   // Cada fila com uma parte das partidas (números inventados).
   const share = { all: 1, ranked: 0.4, casual: 0.5, street_brawl: 0.1 }[queue];
+  // `?semranqueada=1`: uma casual com cada um de 2 heróis; nas Ranqueadas e no Street Brawl, nada.
+  const ids = !onlyCasual() ? [1, 2, 3, 4, 5, 6, 7, 8] : queue === "all" || queue === "casual" ? [1, 2] : [];
   return {
     protected: false,
     queue,
     tier: unranked() ? 6 : 7,
     days: 14,
-    rows: [1, 2, 3, 4, 5, 6, 7, 8].map((heroId, i) => ({
+    rows: ids.map((heroId, i) => ({
       heroId,
-      matches: Math.max(1, Math.round((60 - i * 7) * share)),
+      matches: onlyCasual() ? 1 : Math.max(1, Math.round((60 - i * 7) * share)),
       winRate: 47 + ((i * 5) % 11),
       kda: 2.1 + ((i * 3) % 7) / 5,
       soulsPerMin: 1050 + i * 21,
@@ -48,7 +51,9 @@ function vsNext(queue: VsNext["queue"]): VsNext | null {
   if (queue === "street_brawl") return { tier: 0, sameTier: false, days: 14, queue, matches: 0, minMatches: 5, metrics: [] };
   if (unranked()) return null;
   // Cada fila com outra amostra (números inventados); nas casuais, poucas partidas para comparar.
-  const { n, k } = { all: { n: 20, k: 1 }, ranked: { n: 12, k: 0.94 }, casual: { n: 4, k: 1.06 } }[queue];
+  const { n, k } = onlyCasual()
+    ? { n: queue === "ranked" ? 0 : 2, k: 1 } // `?semranqueada=1`: só as 2 casuais
+    : { all: { n: 20, k: 1 }, ranked: { n: 12, k: 0.94 }, casual: { n: 4, k: 1.06 } }[queue];
   const m = (key: VsNext["metrics"][number]["key"], you: number, reference: number, margin: number, lowerIsBetter = false) => ({
     key, you: you * k, reference, delta: you * k - reference, margin, n, clear: Math.abs(you * k - reference) > margin, lowerIsBetter,
   });
