@@ -11,7 +11,7 @@ i18n, atualizador e CI vieram de lá. O plano por fases está em [PLAN.md](PLAN.
 ## Telas e módulos (2026-12-03)
 | Tela | Backend | Janela |
 |---|---|---|
-| Início (elo e últimas partidas com V–D e WR da fila escolhida; clicar abre a partida; "Atualizar" ignora o cache com folga de 1 min) | `lib.rs` (`get_player`), `dapi.rs` (`get_refreshed`) | `views/Home.svelte` |
+| Início (elo e últimas partidas com V–D e WR da fila escolhida; clicar abre a partida; "Atualizar" ignora o cache com folga de 1 min; "Partida nova demorando?" explica o amigo-bot do deadlock-api e linka `/patron` e `/ingest-cache`) | `lib.rs` (`get_player`), `dapi.rs` (`get_refreshed`) | `views/Home.svelte` |
 | Fila das suas partidas (todas / ranqueadas / casuais / Street Brawl) no Início e em "Seus heróis" do Perfil (lembrada em `Settings::queue`) | `dapi.rs` (`Queue`) | `views/parts/QueueSwitch.svelte`, `lib/queue/` |
 | Heróis: tier list (nota S+…D por WR ajustado pela amostra, tendência) | `meta.rs` | `views/Heroes.svelte`, `lib/meta/` |
 | Builds: itens por fase (WR/WPA), habilidades, builds da comunidade, "Copiar build" | `builds.rs`, `build_code.rs` | `views/Builds.svelte`, `views/builds/`, `lib/builds/` |
@@ -110,6 +110,11 @@ i18n, atualizador e CI vieram de lá. O plano por fases está em [PLAN.md](PLAN.
 - `GET /v1/players/{id}/rank` → `{badge, rank, subrank, last_match}` (badge 0 = sem ranqueada recente).
 - `GET /v1/players/{id}/match-history` → `match_id, hero_id, start_time, match_duration_s, match_result` (time vencedor),
   `player_team, player_kills/deaths/assists, net_worth, last_hits…`. Vitória = `match_result == player_team`.
+  Só conta **amiga de um bot** do deadlock-api tem o histórico lido ao vivo da Steam; as outras, só o que já foi
+  coletado (a partida nova pode demorar mesmo com "Atualizar"). Vira amiga pela prioridade paga
+  (`deadlock-api.com/patron`, Patreon: a página mostra o convite do bot); de graça, a ferramenta de ingestão
+  (`deadlock-api.com/ingest-cache`) manda cada partida quando o jogo a carrega. Saber se já é amiga só pelo
+  `/v1/patron/steam-accounts/{id}/bot-friend`, que exige chave de API de patrono: o app não usa, só explica e linka.
 - `GET /v1/assets/ranks` → tiers 0–11 (Obscurus … Eternus) com `name`, `color`, `images`. As imagens por divisão
   (`subrank1_webp`… `small_subrank1_webp`) vêm de `api.deadlock-api.com/v1/assets/ranks/{tier}/{div}/image` (por isso
   esse host está no `img-src` da CSP); `small`/`small_webp` só existem no tier 0.
