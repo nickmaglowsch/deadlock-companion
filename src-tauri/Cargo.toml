@@ -1,6 +1,6 @@
 [package]
 name = "deadlock-companion"
-version = "0.1.0"
+version = "0.1.7"
 description = "Companion leve de Deadlock: builds com win rate por item, estatísticas e perfil, com dados do deadlock-api.com"
 authors = ["nickmaglowsch"]
 license = "MIT"
