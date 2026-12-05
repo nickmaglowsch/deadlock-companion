@@ -270,6 +270,8 @@
   "profile.vsTitle": "Kamu vs rank berikutnya",
   "profile.vsScope": "Pertandingan terakhirmu vs hero yang sama di {tier}, per menit ({period})",
   "profile.vsMatches": "Pertandingan dianalisis: {n}",
+  "profile.vsQueue": "Antrean: {queue} (pertandinganmu dan pembandingnya)",
+  "profile.vsBrawl": "Street Brawl tidak punya peringkat, jadi tidak ada peringkat berikutnya untuk dibandingkan. Pilih antrean lain.",
   "profile.vsSameTier": "Kamu sudah di rank tertinggi: perbandingannya dengan {tier} itu sendiri.",
   "profile.vsNoRank": "Belum ada rank: perbandingan dengan rank berikutnya butuh pertandingan ranked.",
   "profile.vsFew": "Terlalu sedikit pertandingan terbaru untuk dibandingkan ({n} dari minimal {min}).",

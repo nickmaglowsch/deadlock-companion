@@ -270,6 +270,8 @@
   "profile.vsTitle": "나 vs 다음 랭크",
   "profile.vsScope": "최근 경기를 {tier}의 같은 영웅과 비교, 분당({period})",
   "profile.vsMatches": "분석한 경기: {n}",
+  "profile.vsQueue": "대기열: {queue} (내 경기와 기준)",
+  "profile.vsBrawl": "Street Brawl에는 랭크가 없어서 다음 랭크와 비교할 수 없습니다. 다른 대기열을 선택하세요.",
   "profile.vsSameTier": "이미 최고 랭크입니다. {tier} 자체와 비교합니다.",
   "profile.vsNoRank": "아직 랭크가 없습니다. 다음 랭크와 비교하려면 랭크 경기가 필요합니다.",
   "profile.vsFew": "비교할 최근 경기가 너무 적습니다({n}/최소 {min}).",

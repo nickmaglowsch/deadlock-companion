@@ -272,6 +272,8 @@
   "profile.vsTitle": "Te a következő rang ellen",
   "profile.vsScope": "Utolsó meccseid ugyanazokkal a hősökkel szemben ({tier}), percenként ({period})",
   "profile.vsMatches": "Elemzett meccsek: {n}",
+  "profile.vsQueue": "Sor: {queue} (a meccseid és a viszonyítás)",
+  "profile.vsBrawl": "A Street Brawlban nincs rang, így nincs következő rang, amivel összevethetnénk. Válassz másik sort.",
   "profile.vsSameTier": "Már a legmagasabb rangban vagy: az összehasonlítás magával ezzel a ranggal történik: {tier}.",
   "profile.vsNoRank": "Még nincs rangod: a következő ranggal való összevetéshez rangsorolt meccs kell.",
   "profile.vsFew": "Túl kevés friss meccs az összehasonlításhoz ({n}, legalább {min} kell).",

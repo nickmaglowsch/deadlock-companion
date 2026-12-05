@@ -270,6 +270,8 @@
   "profile.vsTitle": "你与下一段位",
   "profile.vsScope": "你最近的比赛对比{tier}中相同英雄，按每分钟计（{period}）",
   "profile.vsMatches": "已分析比赛：{n}",
+  "profile.vsQueue": "队列：{queue}（你的对局和参照）",
+  "profile.vsBrawl": "Street Brawl 没有段位，因此无法与下一段位比较。请选择其他队列。",
   "profile.vsSameTier": "你已处于最高段位：与{tier}本身比较。",
   "profile.vsNoRank": "还没有段位：与下一段位比较需要一场排位赛。",
   "profile.vsFew": "最近的比赛太少，无法比较（{n}，至少需要 {min}）。",

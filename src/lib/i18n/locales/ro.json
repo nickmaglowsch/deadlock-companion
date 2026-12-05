@@ -274,6 +274,8 @@
   "profile.vsTitle": "Tu față de rangul următor",
   "profile.vsScope": "Ultimele tale meciuri față de aceiași eroi în {tier}, pe minut ({period})",
   "profile.vsMatches": "Meciuri analizate: {n}",
+  "profile.vsQueue": "Coadă: {queue} (meciurile tale și referința)",
+  "profile.vsBrawl": "Street Brawl nu are rang, deci nu există un rang următor cu care să compari. Alege altă coadă.",
   "profile.vsSameTier": "Ești deja la cel mai înalt rang: comparația se face cu {tier}.",
   "profile.vsNoRank": "Încă fără rang: comparația cu rangul următor are nevoie de un meci clasat.",
   "profile.vsFew": "Prea puține meciuri recente pentru comparație ({n} din minimum {min}).",

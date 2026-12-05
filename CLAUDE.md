@@ -12,7 +12,7 @@ i18n, atualizador e CI vieram de lá. O plano por fases está em [PLAN.md](PLAN.
 | Tela | Backend | Janela |
 |---|---|---|
 | Início (elo e últimas partidas com V–D e WR da fila escolhida; clicar abre a partida; "Atualizar" ignora o cache com folga de 1 min; "Partida nova demorando?" explica o amigo-bot do deadlock-api e linka `/patron` e `/ingest-cache`) | `lib.rs` (`get_player`), `dapi.rs` (`get_refreshed`) | `views/Home.svelte` |
-| Fila das suas partidas (todas / ranqueadas / casuais / Street Brawl) no Início e em "Seus heróis" do Perfil (lembrada em `Settings::queue`) | `dapi.rs` (`Queue`) | `views/parts/QueueSwitch.svelte`, `lib/queue/` |
+| Fila das suas partidas (todas / ranqueadas / casuais / Street Brawl) no Início, em "Seus heróis" e em "Você contra o próximo elo" do Perfil (lembrada em `Settings::queue`; a fila de uma partida do histórico é `Queue::of`, igual a `queueOf` em `lib/queue/`) | `dapi.rs` (`Queue`) | `views/parts/QueueSwitch.svelte`, `lib/queue/` |
 | Heróis: tier list (nota S+…D por WR ajustado pela amostra, tendência) | `meta.rs` | `views/Heroes.svelte`, `lib/meta/` |
 | Builds: itens por fase (WR/WPA), habilidades, builds da comunidade, "Copiar build" | `builds.rs`, `build_code.rs` | `views/Builds.svelte`, `views/builds/`, `lib/builds/` |
 | Builds do alto elo (à moda do mod "Better Builds"): as builds publicadas mais usadas nas partidas de Ascendente+ (senão Fantasma+), com WR; só modo normal | `top_builds.rs` | `views/builds/TopBuilds.svelte` |
@@ -20,7 +20,7 @@ i18n, atualizador e CI vieram de lá. O plano por fases está em [PLAN.md](PLAN.
 | Confrontos: counters e sinergias | `meta.rs` | `views/Matchups.svelte` |
 | Modo Normal / Street Brawl em Heróis, Confrontos e Builds (lembrado em `Settings::game_mode`) | `dapi.rs` (`GameMode`, `Scope`) | `views/parts/ModeSwitch.svelte`, `lib/mode/` |
 | Partida: resumo contra a sua última vitória com o herói e contra o próximo elo, placar (só heróis), gráficos, itens, mortes; abre sozinha no fim | `postgame.rs` | `views/Match.svelte`, `views/match/`, `lib/match/` |
-| Perfil: seus heróis, evolução do elo (`profile.json`), você contra o próximo elo, percentil | `profile.rs` | `views/Profile.svelte`, `views/profile/` |
+| Perfil: seus heróis, evolução do elo (`profile.json`), você contra o próximo elo (suas partidas e a referência da fila escolhida; no Street Brawl, sem elo, a seção só explica), percentil | `profile.rs` | `views/Profile.svelte`, `views/profile/` |
 | Estado do jogo pelo `console.log` (`-condebug`) e overlay (beta, desligado por padrão) | `gamelog.rs`, `overlay.rs` | `lib/overlay/` |
 | Timers manuais no overlay (urna, acampamentos, Mid Boss; tecla F8–F11, desligados por padrão) | `timers.rs` | `lib/overlay/` |
 | Configurações no formato do lobby-companion: categorias num menu ao lado, linhas com interruptor, timers em cartões; grava a cada mudança (sem "Salvar") | `settings.rs` | `views/parts/Settings{Dialog,Form,Row}.svelte`, `lib/overlay/OverlaySettings.svelte` |

@@ -47,15 +47,17 @@
     if (accountId != null) untrack(load);
   });
 
-  // Trocou a fila: só os heróis mudam (o elo e o "próximo elo" são das ranqueadas).
+  // Trocou a fila: os heróis e o "próximo elo" mudam (o elo e a evolução são das ranqueadas).
   let shownQueue = queue();
   $effect(() => {
     const q = queue();
     if (q === shownQueue) return;
     shownQueue = q;
     untrack(() => {
-      // A tabela de antes fica (com o seletor) até a nova chegar.
-      if (accountId != null) void fill(heroes, profileApi.heroes, gen);
+      // As tabelas de antes ficam (com o seletor) até as novas chegarem.
+      if (accountId == null) return;
+      void fill(heroes, profileApi.heroes, gen);
+      void fill(vs, profileApi.vsNext, gen);
     });
   });
 
@@ -96,7 +98,7 @@
 
   {#if vs.error}
     {@render failed(vs.error)}
-  {:else if !vs.loading}
+  {:else if vs.data || !vs.loading}
     <VsNext data={vs.data} />
   {/if}
 

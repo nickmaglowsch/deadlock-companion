@@ -15,7 +15,7 @@ export function setQueue(q: Queue) {
   if (app.settings && q !== queue()) void app.save({ ...app.settings, queue: q });
 }
 
-/** A fila de uma partida do histórico (null: lobby privado, bots…, que só entram em "todas"). */
+/** A fila de uma partida do histórico (null: lobby privado, bots…, que só entram em "todas"). O mesmo que `Queue::of` de `dapi.rs`. */
 export function queueOf(m: MatchRow): Exclude<Queue, "all"> | null {
   if (m.game_mode === 4) return "street_brawl";
   if (m.game_mode !== 1 && m.game_mode != null) return null;

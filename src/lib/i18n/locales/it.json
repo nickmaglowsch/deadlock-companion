@@ -272,6 +272,8 @@
   "profile.vsTitle": "Tu contro il rango successivo",
   "profile.vsScope": "Le tue ultime partite contro gli stessi eroi in {tier}, al minuto ({period})",
   "profile.vsMatches": "Partite analizzate: {n}",
+  "profile.vsQueue": "Coda: {queue} (le tue partite e il riferimento)",
+  "profile.vsBrawl": "Street Brawl non ha rango, quindi non c'è un rango successivo con cui confrontarsi. Scegli un'altra coda.",
   "profile.vsSameTier": "Sei già al rango più alto: il confronto è con {tier} stesso.",
   "profile.vsNoRank": "Ancora nessun rango: il confronto con il rango successivo richiede una classificata.",
   "profile.vsFew": "Troppe poche partite recenti per confrontare ({n} su almeno {min}).",

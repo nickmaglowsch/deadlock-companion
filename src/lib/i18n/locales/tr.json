@@ -272,6 +272,8 @@
   "profile.vsTitle": "Sen ve bir sonraki rütbe",
   "profile.vsScope": "Son maçların, {tier} seviyesindeki aynı kahramanlara karşı, dakika başına ({period})",
   "profile.vsMatches": "İncelenen maçlar: {n}",
+  "profile.vsQueue": "Sıra: {queue} (maçların ve referans)",
+  "profile.vsBrawl": "Street Brawl'da rütbe yok, bu yüzden karşılaştırılacak bir sonraki rütbe de yok. Başka bir sıra seç.",
   "profile.vsSameTier": "Zaten en yüksek rütbedesin: karşılaştırma {tier} ile yapılır.",
   "profile.vsNoRank": "Henüz rütben yok: bir sonraki rütbeyle karşılaştırma için dereceli maç gerekir.",
   "profile.vsFew": "Karşılaştırmak için çok az son maç ({n}, en az {min}).",

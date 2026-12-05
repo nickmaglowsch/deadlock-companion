@@ -272,6 +272,8 @@
   "profile.vsTitle": "Du gegen den nächsten Rang",
   "profile.vsScope": "Deine letzten Matches gegen dieselben Helden in {tier}, pro Minute ({period})",
   "profile.vsMatches": "Ausgewertete Matches: {n}",
+  "profile.vsQueue": "Warteschlange: {queue} (deine Matches und die Referenz)",
+  "profile.vsBrawl": "Street Brawl hat keinen Rang, also gibt es keinen nächsten Rang zum Vergleichen. Wähle eine andere Warteschlange.",
   "profile.vsSameTier": "Du bist schon im höchsten Rang: Verglichen wird mit {tier} selbst.",
   "profile.vsNoRank": "Noch kein Rang: Der Vergleich mit dem nächsten Rang braucht ein Ranglistenmatch.",
   "profile.vsFew": "Zu wenige aktuelle Matches für einen Vergleich ({n} von mindestens {min}).",

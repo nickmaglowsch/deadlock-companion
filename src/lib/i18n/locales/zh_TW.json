@@ -270,6 +270,8 @@
   "profile.vsTitle": "你與下一個牌位",
   "profile.vsScope": "你最近的對戰比較{tier}中相同英雄，以每分鐘計（{period}）",
   "profile.vsMatches": "已分析對戰：{n}",
+  "profile.vsQueue": "佇列：{queue}（你的對戰與參照）",
+  "profile.vsBrawl": "Street Brawl 沒有段位，因此無法與下一段位比較。請選擇其他佇列。",
   "profile.vsSameTier": "你已在最高牌位：與{tier}本身比較。",
   "profile.vsNoRank": "尚無牌位：與下一個牌位比較需要一場積分對戰。",
   "profile.vsFew": "最近的對戰太少，無法比較（{n}，至少需要 {min}）。",
