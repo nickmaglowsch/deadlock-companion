@@ -8,6 +8,8 @@
 //! - Comparação ("Resumo"): você contra a média do seu herói no próximo elo (média do lobby), em
 //!   partidas de duração parecida (`/v1/analytics/hero-stats` com faixa de duração). Só marca o que
 //!   passa da variação normal (`Metric::margin`): sem nota, sem IA.
+//!   Também contra as suas vitórias anteriores com o herói (a última, ou a média das últimas
+//!   [`RECENT_WINS`] pelo histórico), com as contagens levadas à duração desta partida como as do elo.
 //! - Abertura automática (`watcher`): com o Deadlock aberto, olha o histórico do jogador a cada
 //!   `CHECK_EVERY` (e mais algumas vezes depois de fechar o jogo); partida nova = janela aberta nela.
 
@@ -386,10 +388,10 @@ pub fn metrics(me: &MatchPlayer, duration_s: u32, ref_minutes: f64, t: &HeroTota
 }
 
 // ---------------------------------------------------------------------------------------------
-// Contra a sua última vitória com o herói
+// Contra as suas vitórias com o herói
 // ---------------------------------------------------------------------------------------------
 
-/// Um número seu numa partida (os mesmos ids de [`Metric`]).
+/// Um número de referência (os mesmos ids de [`Metric`]).
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Value1 {
@@ -397,7 +399,8 @@ pub struct Value1 {
     pub value: f64,
 }
 
-/// A sua última vitória com o herói da partida: quando, quanto durou e os seus números nela.
+/// A sua última vitória com o herói da partida: quando, quanto durou, o placar dela (bruto) e os
+/// números já levados à duração desta partida ([`reference`]).
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LastWin {
@@ -410,17 +413,60 @@ pub struct LastWin {
     pub values: Vec<Value1>,
 }
 
+/// A média das suas últimas vitórias com o herói, só pelo histórico (sem dano: o `match-history`
+/// não traz), levada à duração desta partida.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RecentWins {
+    /// Vitórias na média (até [`RECENT_WINS`]).
+    pub count: u32,
+    /// Duração média delas (s).
+    pub avg_duration_s: u32,
+    /// Início da mais antiga e da mais recente.
+    pub from_time: u64,
+    pub to_time: u64,
+    pub values: Vec<Value1>,
+}
+
+/// As referências do "Resumo" (cada uma pode faltar).
+#[derive(Debug, Clone, Default, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Wins {
+    pub last: Option<LastWin>,
+    pub recent: Option<RecentWins>,
+}
+
+/// Referência do "Resumo" escolhida na janela (lembrada em `Settings::match_reference`).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Reference {
+    /// A última vitória com o herói.
+    #[default]
+    LastWin,
+    /// A média das últimas [`RECENT_WINS`] vitórias com o herói.
+    RecentWins,
+}
+
 /// Partida mais curta que isto (abandono, revanche) não serve de referência.
 const MIN_WIN_S: u64 = 600;
+/// Vitórias na média da referência "últimas vitórias".
+pub const RECENT_WINS: usize = 5;
 
-/// A vitória mais recente com `hero` antes de `before` (início da partida), no mesmo modo de jogo e
-/// em fila de verdade (sem ranque ou ranqueada; nada de lobby privado nem bots), pelo histórico.
-pub fn last_win(history: &[Value], current: u64, hero: u32, before: u64) -> Option<u64> {
+/// As vitórias mais recentes com `hero` antes de `before` (início da partida), da mais nova para a
+/// mais velha, no mesmo modo de jogo e em fila de verdade (sem ranque ou ranqueada; nada de lobby
+/// privado nem bots), pelo histórico. No máximo `limit`.
+pub fn last_wins(
+    history: &[Value],
+    current: u64,
+    hero: u32,
+    before: u64,
+    limit: usize,
+) -> Vec<&Value> {
     let game_mode = history
         .iter()
         .find(|r| n(&r["match_id"]) == current)
         .map_or(1, |r| n(&r["game_mode"]));
-    history
+    let mut wins: Vec<&Value> = history
         .iter()
         .filter(|r| {
             let id = n(&r["match_id"]);
@@ -433,19 +479,83 @@ pub fn last_win(history: &[Value], current: u64, hero: u32, before: u64) -> Opti
                 && r["match_result"].is_u64()
                 && r["match_result"] == r["player_team"]
         })
-        .max_by_key(|r| n(&r["start_time"]))
-        .map(|r| n(&r["match_id"]))
+        .collect();
+    wins.sort_by_key(|r| std::cmp::Reverse(n(&r["start_time"])));
+    wins.truncate(limit);
+    wins
 }
 
-/// Os seus números de uma partida, como o "Resumo" os mede.
-pub fn values(me: &MatchPlayer, duration_s: u32) -> Vec<Value1> {
-    metrics(me, duration_s, 1.0, &HeroTotals::default())
+impl HeroTotals {
+    /// Os números de uma partida sua (para usá-la como referência).
+    fn from_player(p: &MatchPlayer) -> HeroTotals {
+        HeroTotals {
+            matches: 1,
+            kills: p.kills.into(),
+            deaths: p.deaths.into(),
+            assists: p.assists.into(),
+            net_worth: p.net_worth.into(),
+            last_hits: p.last_hits.into(),
+            damage: p.damage,
+        }
+    }
+
+    /// A soma de linhas do histórico (`match-history`; sem dano).
+    fn from_history(rows: &[&Value]) -> HeroTotals {
+        rows.iter().fold(HeroTotals::default(), |t, r| HeroTotals {
+            matches: t.matches + 1,
+            kills: t.kills + n(&r["player_kills"]),
+            deaths: t.deaths + n(&r["player_deaths"]),
+            assists: t.assists + n(&r["player_assists"]),
+            net_worth: t.net_worth + n(&r["net_worth"]),
+            last_hits: t.last_hits + n(&r["last_hits"]),
+            damage: 0,
+        })
+    }
+}
+
+/// Referência levada à duração desta partida, **do mesmo jeito que a média do elo** ([`metrics`]):
+/// o que é por minuto fica igual e as contagens (mortes, abates + assistências) viram "quanto seria
+/// numa partida de `duration_s`". `t` são os totais de partidas que duraram `ref_minutes` em média.
+/// `damage`: o dano entra (o histórico não tem).
+pub fn reference(
+    me: &MatchPlayer,
+    duration_s: u32,
+    ref_minutes: f64,
+    t: &HeroTotals,
+    damage: bool,
+) -> Vec<Value1> {
+    metrics(me, duration_s, ref_minutes, t)
         .into_iter()
+        .filter(|m| damage || m.id != "damage")
         .map(|m| Value1 {
             id: m.id,
-            value: m.mine,
+            value: m.avg,
         })
         .collect()
+}
+
+/// A média das últimas vitórias (`wins`, do histórico) levada à duração desta partida.
+pub fn recent_wins(me: &MatchPlayer, duration_s: u32, wins: &[&Value]) -> Option<RecentWins> {
+    if wins.is_empty() {
+        return None;
+    }
+    let count = wins.len() as u64;
+    let total_s: u64 = wins.iter().map(|r| n(&r["match_duration_s"])).sum();
+    let avg_duration_s = u32::try_from(total_s / count).unwrap_or(u32::MAX);
+    let starts = wins.iter().map(|r| n(&r["start_time"]));
+    Some(RecentWins {
+        count: u32::try_from(count).unwrap_or(u32::MAX),
+        avg_duration_s,
+        from_time: starts.clone().min().unwrap_or(0),
+        to_time: starts.max().unwrap_or(0),
+        values: reference(
+            me,
+            duration_s,
+            total_s as f64 / count as f64 / 60.0,
+            &HeroTotals::from_history(wins),
+            false,
+        ),
+    })
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -691,45 +801,50 @@ pub async fn get_match_compare(
     }))
 }
 
-/// A sua última vitória com o herói desta partida (`None`: nenhuma no histórico do deadlock-api).
+/// As suas vitórias anteriores com o herói desta partida, levadas à duração dela: a última (com a
+/// partida inteira, para ter o dano) e a média das últimas [`RECENT_WINS`] (só pelo histórico que já
+/// é buscado, sem requisição nova). Sem vitória no histórico do deadlock-api: as duas vazias.
 #[tauri::command]
 pub async fn get_match_last_win(
     app: AppHandle,
     shared: State<'_, Arc<Shared>>,
     match_id: u64,
-) -> Result<Option<LastWin>, String> {
+) -> Result<Wins, String> {
     let Some(data) = load(&app, &shared, match_id).await? else {
-        return Ok(None);
+        return Ok(Wins::default());
     };
     let Some(me) = data.me() else {
-        return Ok(None);
+        return Ok(Wins::default());
     };
     let Some(account) = shared.status.lock().await.steam.account_id else {
-        return Ok(None);
+        return Ok(Wins::default());
     };
     let history = shared
         .dapi
         .match_history(account)
         .await
         .map_err(|e| e.to_string())?;
-    let Some(win_id) = last_win(&history, match_id, me.hero_id, data.start_time) else {
-        return Ok(None);
+    let wins = last_wins(&history, match_id, me.hero_id, data.start_time, RECENT_WINS);
+    let recent = recent_wins(me, data.duration_s, &wins);
+    let last = match wins.first().map(|r| n(&r["match_id"])) {
+        Some(win_id) => load(&app, &shared, win_id).await?,
+        None => None,
     };
-    let Some(win) = load(&app, &shared, win_id).await? else {
-        return Ok(None);
-    };
-    let Some(w) = win.me() else {
-        return Ok(None);
-    };
-    Ok(Some(LastWin {
-        match_id: win.match_id,
-        start_time: win.start_time,
-        duration_s: win.duration_s,
-        kills: w.kills,
-        deaths: w.deaths,
-        assists: w.assists,
-        values: values(w, win.duration_s),
-    }))
+    let last = last.and_then(|win| {
+        let w = win.me()?;
+        let t = HeroTotals::from_player(w);
+        let ref_minutes = f64::from(win.duration_s.max(60)) / 60.0;
+        Some(LastWin {
+            match_id: win.match_id,
+            start_time: win.start_time,
+            duration_s: win.duration_s,
+            kills: w.kills,
+            deaths: w.deaths,
+            assists: w.assists,
+            values: reference(me, data.duration_s, ref_minutes, &t, true),
+        })
+    });
+    Ok(Wins { last, recent })
 }
 
 /// Itens da loja no idioma em uso (para a linha do tempo das compras).
@@ -1028,7 +1143,7 @@ mod tests {
     }
 
     #[test]
-    fn last_win_is_the_latest_real_win_with_the_hero() {
+    fn last_wins_are_the_latest_real_wins_with_the_hero() {
         let row = |id: u64, hero: u32, start: u64, won: bool, mode: u64, dur: u64| {
             serde_json::json!({"match_id": id, "hero_id": hero, "start_time": start, "game_mode": 1,
                 "match_mode": mode, "match_duration_s": dur, "player_team": 0,
@@ -1044,8 +1159,61 @@ mod tests {
             row(4, 7, 500, true, 4, 1800),
             row(11, 7, 1100, true, 1, 1800), // depois da partida aberta
         ];
-        assert_eq!(last_win(&h, 10, 7, 1000), Some(5));
-        assert_eq!(last_win(&h, 10, 9, 1000), None);
+        let ids = |limit| -> Vec<u64> {
+            last_wins(&h, 10, 7, 1000, limit)
+                .iter()
+                .map(|r| n(&r["match_id"]))
+                .collect()
+        };
+        assert_eq!(ids(1), vec![5]);
+        assert_eq!(ids(5), vec![5, 4]);
+        assert!(last_wins(&h, 10, 9, 1000, 5).is_empty());
+    }
+
+    #[test]
+    fn last_win_is_scaled_to_this_match_like_the_rank_average() {
+        let by = |vs: &[Value1], id: &str| vs.iter().find(|v| v.id == id).map(|v| v.value);
+        // Esta partida: 20 min. A vitória: 40 min, 60 000 almas, 8 mortes, 6 + 14.
+        let me = me_with(30_000, 3);
+        let mut win = me_with(60_000, 8);
+        win.kills = 6;
+        win.assists = 14;
+        let vs = reference(&me, 1200, 40.0, &HeroTotals::from_player(&win), true);
+        // Por minuto não muda; contagens pela metade (a mesma conta da média do elo).
+        assert!((by(&vs, "souls").unwrap() - 1500.0).abs() < 1e-9);
+        assert!((by(&vs, "deaths").unwrap() - 4.0).abs() < 1e-9);
+        assert!((by(&vs, "ka").unwrap() - 10.0).abs() < 1e-9);
+        assert!(by(&vs, "damage").is_some());
+        // Mesma duração: os números dela.
+        let vs = reference(&me, 2400, 40.0, &HeroTotals::from_player(&win), true);
+        assert!((by(&vs, "deaths").unwrap() - 8.0).abs() < 1e-9);
+        // Sem o dano (histórico): a medida some em vez de virar zero.
+        let vs = reference(&me, 1200, 40.0, &HeroTotals::from_player(&win), false);
+        assert!(by(&vs, "damage").is_none() && vs.len() == 4);
+    }
+
+    #[test]
+    fn recent_wins_average_the_history_at_this_duration() {
+        let row = |start: u64, dur: u64, deaths: u64, nw: u64| {
+            serde_json::json!({"match_id": start, "start_time": start, "match_duration_s": dur,
+                "player_kills": 5, "player_deaths": deaths, "player_assists": 10,
+                "net_worth": nw, "last_hits": dur / 15})
+        };
+        // 30 e 20 min (média 25): 10 mortes em 50 min, 75 000 almas em 50 min.
+        let h = [row(200, 1800, 6, 45_000), row(100, 1200, 4, 30_000)];
+        let wins: Vec<&Value> = h.iter().collect();
+        let me = me_with(30_000, 3);
+        let r = recent_wins(&me, 1500, &wins).expect("média");
+        assert_eq!((r.count, r.avg_duration_s), (2, 1500));
+        assert_eq!((r.from_time, r.to_time), (100, 200));
+        let by = |id: &str| r.values.iter().find(|v| v.id == id).map(|v| v.value);
+        assert!((by("souls").unwrap() - 1500.0).abs() < 1e-9);
+        assert!((by("lastHits").unwrap() - 4.0).abs() < 1e-9);
+        // Numa partida de 25 min: 10 mortes / 50 min × 25.
+        assert!((by("deaths").unwrap() - 5.0).abs() < 1e-9);
+        assert!((by("ka").unwrap() - 15.0).abs() < 1e-9);
+        assert_eq!(by("damage"), None);
+        assert!(recent_wins(&me, 1500, &[]).is_none());
     }
 
     #[test]

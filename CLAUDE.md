@@ -19,7 +19,7 @@ i18n, atualizador e CI vieram de lá. O plano por fases está em [PLAN.md](PLAN.
 | Minhas builds: variações por herói (`my-builds.json`), editor, diferença de WR de cada item para a sugerida | `my_builds.rs` | `views/builds/MyBuilds.svelte`, `ItemPicker.svelte`, `lib/builds/mine.svelte.ts` |
 | Confrontos: counters e sinergias | `meta.rs` | `views/Matchups.svelte` |
 | Modo Normal / Street Brawl em Heróis, Confrontos e Builds (lembrado em `Settings::game_mode`) | `dapi.rs` (`GameMode`, `Scope`) | `views/parts/ModeSwitch.svelte`, `lib/mode/` |
-| Partida: resumo contra a sua última vitória com o herói e contra o próximo elo, placar (só heróis), gráficos, itens, mortes; abre sozinha no fim | `postgame.rs` | `views/Match.svelte`, `views/match/`, `lib/match/` |
+| Partida: relatório curto no topo (2–3 frases, `lib/match/report.ts`); resumo contra a sua última vitória com o herói ou a média das últimas 5 (só pelo histórico, sem dano; lembrado em `Settings::match_reference`), com as contagens levadas à duração da partida como a média do elo, e contra o próximo elo; placar (só heróis), gráficos, itens, mortes; abre sozinha no fim | `postgame.rs` | `views/Match.svelte`, `views/match/`, `lib/match/` |
 | Perfil: seus heróis, evolução do elo (`profile.json`), você contra o próximo elo (suas partidas e a referência da fila escolhida; no Street Brawl, sem elo, a seção só explica), percentil | `profile.rs` | `views/Profile.svelte`, `views/profile/` |
 | Estado do jogo pelo `console.log` (`-condebug`) e overlay (beta, desligado por padrão) | `gamelog.rs`, `overlay.rs` | `lib/overlay/` |
 | Timers manuais no overlay (urna, acampamentos, Mid Boss; tecla F8–F11, desligados por padrão) | `timers.rs` | `lib/overlay/` |
@@ -144,7 +144,7 @@ npm run dev                  # só a UI no navegador, com dados de src/lib/mock.
                              # ?overlay=1 o overlay (&fase=matchIntro, &timers=0) · ?protegido=1 / ?semelo=1 no perfil
                              # ?brawl=1 abre no modo Street Brawl
                              # ?estudio=1 o estúdio de temas (temas salvos no localStorage) · ?tema=<id> outro tema
-                             # ?tela=herois|builds|confrontos|perfil · &aba=scoreboard (com ?partida=1)
+                             # ?tela=herois|builds|confrontos|perfil · &aba=scoreboard · &semvitoria=1 sem vitória anterior (com ?partida=1)
                              # ?dialogo=config as configurações (&secao=app|dados|partida|overlay|sobre) · ?update=1 o aviso de versão nova
 npm run check && npm run build
 cd src-tauri && cargo test && cargo clippy --all-targets -- -D warnings
