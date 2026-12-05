@@ -70,13 +70,17 @@ i18n, atualizador e CI vieram de lá. O plano por fases está em [PLAN.md](PLAN.
   `--panel`, `--r-md`, `--font-head`, `--h-case`…): **nada de cor, fonte ou raio solto** no `dc.css` nem no HTML (as
   amostras de cor dos temas são a exceção). Exceções só do site: h1 da capa até `--t-display` e títulos de seção até
   `--t-3xl` × 1,5. Sem outro sistema de CSS, efeito ou animação de rolagem. Mudou uma peça comum no app: mudar o `dc.css`.
-  - **Temas no site:** a seção `#temas` lista o Noir e os temas da loja (a mesma do app: `store.rs`, `BASE`; hoje o
-    `lobby-companion-themes`) e veste o **site inteiro** com o escolhido. O tema passa pelo **mesmo código do app**:
-    `assets/themes.js` é um bundle de `normalize` (`schema.ts`) + `cssFor` (`apply.ts`), feito por
-    `scripts/site-themes.mjs` (entrada `scripts/site-themes.entry.ts`). O CSS próprio do tema (`css`) não entra no site.
+  - **Temas no site:** a seção `#temas` lista os temas embutidos do app (a lista `OFFICIAL` de `official.svelte.ts`,
+    na mesma ordem: hoje Noir e Coringa) e os da loja (a mesma do app: `store.rs`, `BASE`; hoje o
+    `lobby-companion-themes`; um id do app vindo da loja é ignorado) e veste o **site inteiro** com o escolhido. O tema
+    passa pelo **mesmo código do app**: `assets/themes.js` é um bundle de `normalize` (`schema.ts`) + `cssFor`
+    (`apply.ts`) com os JSONs de `builtin/` (sem as fontes embutidas) em `OFFICIAL_THEMES`, feito por
+    `scripts/site-themes.mjs` (entrada `scripts/site-themes.entry.ts`); um tema embutido novo aparece sozinho.
+    O CSS próprio do tema (`css`) não entra no site.
     A escolha fica no `localStorage` (`dc-site-theme`, já como CSS) e o `<head>` de cada página a aplica antes de
-    desenhar; a loja só é pedida quando a seção chega perto da tela. Mudou `schema.ts`, `apply.ts` ou `noir.json`:
-    `node scripts/site-themes.mjs` e commitar os dois arquivos (o CI roda `--check` e falha se estiverem velhos).
+    desenhar; a loja só é pedida quando a seção chega perto da tela. Mudou `schema.ts`, `apply.ts`, a lista `OFFICIAL`
+    ou um JSON de `builtin/`: `node scripts/site-themes.mjs` e commitar os dois arquivos (o CI roda `--check` e falha se
+    estiverem velhos).
   - O `pages.yml` troca só os `data-release="version|date|sha256"` do `index.html` (manter esses atributos).
     Mudança só em `site/`, `scripts/site-themes*` e `scripts/serve-site.mjs` **não gera versão** do app (`paths-ignore`
     do `auto-release.yml`). Conferir antes do PR: `node scripts/serve-site.mjs` (http://localhost:4321).
