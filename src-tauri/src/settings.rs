@@ -29,6 +29,8 @@ pub struct Settings {
     pub game_mode: crate::dapi::GameMode,
     /// Fila das suas partidas no Início e no Perfil (todas, ranqueadas, casuais ou Street Brawl).
     pub queue: crate::dapi::Queue,
+    /// Referência do Resumo da partida: a última vitória com o herói ou a média das últimas.
+    pub match_reference: crate::postgame::Reference,
 }
 
 impl Default for Settings {
@@ -45,6 +47,7 @@ impl Default for Settings {
             overlay: Default::default(),
             game_mode: Default::default(),
             queue: Default::default(),
+            match_reference: Default::default(),
         }
     }
 }
@@ -114,6 +117,9 @@ mod tests {
         assert_eq!(s.queue, crate::dapi::Queue::All);
         let s: Settings = serde_json::from_str(r#"{"queue": "ranked"}"#).unwrap();
         assert_eq!(s.queue, crate::dapi::Queue::Ranked);
+        assert_eq!(s.match_reference, crate::postgame::Reference::LastWin);
+        let s: Settings = serde_json::from_str(r#"{"matchReference": "recent_wins"}"#).unwrap();
+        assert_eq!(s.match_reference, crate::postgame::Reference::RecentWins);
     }
 
     #[test]

@@ -32,6 +32,7 @@ const settings: Settings = {
   rankTier: 6, days: 14, postGame: true, checkUpdates: true, language: "", clientLocale: "pt_BR", theme: "noir", themeSize: null, overlay: { enabled: false, timers: structuredClone(DEFAULT_TIMERS) },
   gameMode: query.get("brawl") === "1" ? "street_brawl" : "normal",
   queue: "all",
+  matchReference: "last_win",
 };
 
 const status = (): Status => ({

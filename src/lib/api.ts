@@ -30,6 +30,8 @@ export interface Settings {
   gameMode: "normal" | "street_brawl";
   /** Fila das suas partidas no Início e no Perfil (`dapi::Queue`; `$lib/queue/queue`). */
   queue: "all" | "ranked" | "casual" | "street_brawl";
+  /** Referência do Resumo da partida (`postgame::Reference`): a última vitória ou a média das últimas. */
+  matchReference: "last_win" | "recent_wins";
 }
 
 export interface Hero {

@@ -1,6 +1,6 @@
 // Partida sintética para `npm run dev` (sem o backend). Números inventados; `?partida=1` abre a tela.
 import { query } from "$lib/env";
-import type { Compare, ItemAsset, MatchData, MatchPlayer } from "./api";
+import type { Compare, ItemAsset, MatchData, MatchPlayer, Wins } from "./api";
 
 const IMG = "https://assets-bucket.deadlock-api.com/assets-api-res/images/items";
 
@@ -92,19 +92,35 @@ function compare(id: number, tier: number | null): Compare {
   };
 }
 
+/** As vitórias anteriores com o herói, levadas à duração desta partida como faz o backend
+ * (`postgame::reference`). `?semvitoria=1`: nenhuma no histórico. */
+function wins(id: number): Wins {
+  if (query.get("semvitoria") === "1") return { last: null, recent: null };
+  const m = match(id);
+  const scale = (durationS: number) => m.durationS / durationS;
+  const lastS = 1980;
+  const recentS = 2010;
+  return {
+    last: {
+      matchId: id - 3, startTime: m.startTime - 3 * 5400, durationS: lastS, kills: 9, deaths: 3, assists: 14,
+      values: [
+        { id: "souls", value: 1210 }, { id: "lastHits", value: 6.1 }, { id: "damage", value: 1480 },
+        { id: "deaths", value: 3 * scale(lastS) }, { id: "ka", value: 23 * scale(lastS) },
+      ],
+    },
+    recent: {
+      count: 5, avgDurationS: recentS, fromTime: m.startTime - 20 * 5400, toTime: m.startTime - 3 * 5400,
+      values: [{ id: "souls", value: 1150 }, { id: "lastHits", value: 5.8 }, { id: "deaths", value: 5.4 * scale(recentS) }, { id: "ka", value: 21 * scale(recentS) }],
+    },
+  };
+}
+
 /** `undefined` = não é um comando desta tela. */
 export function mockMatch(cmd: string, args: Record<string, unknown>): unknown {
   if (cmd === "get_match") return match(args.matchId as number);
   if (cmd === "get_match_compare") return compare(args.matchId as number, (args.tier as number | null) ?? null);
   if (cmd === "get_match_items") return items;
-  if (cmd === "get_match_last_win") {
-    const id = args.matchId as number;
-    const m = match(id);
-    return {
-      matchId: id - 3, startTime: (m?.startTime ?? 0) - 3 * 5400, durationS: 1980, kills: 9, deaths: 3, assists: 14,
-      values: [{ id: "souls", value: 1210 }, { id: "lastHits", value: 6.1 }, { id: "damage", value: 1480 }, { id: "deaths", value: 3 }, { id: "ka", value: 23 }],
-    };
-  }
+  if (cmd === "get_match_last_win") return wins(args.matchId as number);
   if (cmd === "take_pending_match") return query.has("partida") ? 9_000_000 + Number(query.get("partida") || 0) : null;
   return undefined;
 }
