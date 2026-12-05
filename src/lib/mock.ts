@@ -45,10 +45,12 @@ const status = (): Status => ({
 });
 
 const now = Math.floor(Date.now() / 1000);
+/** `?semranqueada=1`: só 2 casuais no histórico (issue #18: as filas Ranqueadas e Street Brawl ficam vazias). */
+const onlyCasual = query.get("semranqueada") === "1";
 const player: Player = {
   accountId: 12345,
   rank: { badge: 74, rank: 7, subrank: 4, last_match: null },
-  matches: Array.from({ length: 40 }, (_, i) => ({
+  matches: Array.from({ length: onlyCasual ? 2 : 40 }, (_, i) => ({
     match_id: 9_000_000 + i,
     hero_id: heroes[i % heroes.length].id,
     start_time: now - i * 5400,
@@ -61,8 +63,8 @@ const player: Player = {
     net_worth: 24_000 + i * 900,
     last_hits: 140 + i * 5,
     // Ranqueada, casual, casual, Street Brawl, de novo.
-    game_mode: i % 4 === 3 ? 4 : 1,
-    match_mode: i % 4 === 0 ? 4 : 1,
+    game_mode: !onlyCasual && i % 4 === 3 ? 4 : 1,
+    match_mode: !onlyCasual && i % 4 === 0 ? 4 : 1,
   })),
 };
 

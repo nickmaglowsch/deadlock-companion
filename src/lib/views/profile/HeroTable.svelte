@@ -5,6 +5,7 @@
   import { i18n, pts, t } from "$lib/i18n/index.svelte";
   import type { HeroesView, HeroRow } from "$lib/profile/api";
   import { tierName } from "./rank";
+  import { emptyText } from "$lib/queue/queue";
   import QueueSwitch from "../parts/QueueSwitch.svelte";
 
   let { data }: { data: HeroesView } = $props();
@@ -49,7 +50,7 @@
     <QueueSwitch />
   </div>
   {#if !data.rows.length}
-    <p class="muted">{t("profile.noHeroes")}</p>
+    <p class="muted">{emptyText(data.queue, "profile.noHeroes")}</p>
   {:else}
     <p class="muted note">{t("profile.queueScope", { queue: queueLabel })} · {t("profile.scope", { tier, period })} <span class="hint" title={data.queue === "street_brawl" ? t("mode.noBadgeHint") : t("heroes.badgeHint")}>ⓘ</span></p>
     <table>

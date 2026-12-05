@@ -6,7 +6,7 @@
   import { pts, t } from "$lib/i18n/index.svelte";
   import type { Metric, MetricKey, VsNext } from "$lib/profile/api";
   import { tierColor, tierName } from "./rank";
-  import { queue } from "$lib/queue/queue";
+  import { noneInQueue, queue } from "$lib/queue/queue";
   import QueueSwitch from "../parts/QueueSwitch.svelte";
 
   let { data }: { data: VsNext | null } = $props();
@@ -40,7 +40,8 @@
     </p>
     {#if data.sameTier}<p class="muted note">{t("profile.vsSameTier", { tier })}</p>{/if}
     {#if !data.metrics.length}
-      <p class="muted">{t("profile.vsFew", { n: data.matches, min: data.minMatches })}</p>
+      <!-- Nenhuma partida na fila escolhida não é "poucas partidas (0 de 5)": o vazio é da fila (issue #18). -->
+      <p class="muted">{data.matches === 0 && data.queue !== "all" ? noneInQueue(data.queue, "profile.vsNoQueue") : t("profile.vsFew", { n: data.matches, min: data.minMatches })}</p>
     {:else}
       <table>
         <thead>

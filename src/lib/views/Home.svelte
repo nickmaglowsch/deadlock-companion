@@ -1,11 +1,12 @@
 <script lang="ts">
   // Tela inicial: o seu elo e as suas últimas partidas (conta da Steam aberta, pelo deadlock-api), na fila
-  // escolhida (todas, ranqueadas, casuais ou Street Brawl); o V–D e o WR são das partidas da lista.
+  // escolhida (todas, ranqueadas, casuais ou Street Brawl); o V–D e o WR são das partidas da lista (lista
+  // vazia: sem resumo, e o texto diz se o vazio é da fila ou da conta, `emptyText`).
   import { app } from "$lib/app.svelte";
   import { api, num, pct, winRate, won, type MatchRow } from "$lib/api";
   import { i18n, t } from "$lib/i18n/index.svelte";
   import { matchView } from "$lib/match/state.svelte";
-  import { inQueue, queue, queueOf } from "$lib/queue/queue";
+  import { emptyText, inQueue, queue, queueOf } from "$lib/queue/queue";
   import { rankOf } from "./profile/rank";
   import QueueSwitch from "./parts/QueueSwitch.svelte";
 
@@ -82,7 +83,7 @@
       <QueueSwitch />
     </div>
     {#if !matches.length && !app.playerLoading}
-      <p class="muted">{t("home.noMatches")}</p>
+      <p class="muted">{emptyText(queue(), "home.noMatches")}</p>
     {/if}
     {#each matches as m (m.match_id)}
       {@const hero = app.heroById.get(m.hero_id)}

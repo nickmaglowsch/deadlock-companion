@@ -12,7 +12,7 @@ i18n, atualizador e CI vieram de lá. O plano por fases está em [PLAN.md](PLAN.
 | Tela | Backend | Janela |
 |---|---|---|
 | Início (elo e últimas partidas com V–D e WR da fila escolhida; clicar abre a partida; "Atualizar" ignora o cache com folga de 1 min; "Partida nova demorando?" explica o amigo-bot do deadlock-api e linka `/patron` e `/ingest-cache`) | `lib.rs` (`get_player`), `dapi.rs` (`get_refreshed`) | `views/Home.svelte` |
-| Fila das suas partidas (todas / ranqueadas / casuais / Street Brawl) no Início, em "Seus heróis" e em "Você contra o próximo elo" do Perfil (lembrada em `Settings::queue`; a fila de uma partida do histórico é `Queue::of`, igual a `queueOf` em `lib/queue/`) | `dapi.rs` (`Queue`) | `views/parts/QueueSwitch.svelte`, `lib/queue/` |
+| Fila das suas partidas (todas / ranqueadas / casuais / Street Brawl) no Início, em "Seus heróis" e em "Você contra o próximo elo" do Perfil (lembrada em `Settings::queue`; a fila de uma partida do histórico é `Queue::of`, igual a `queueOf` em `lib/queue/`). Lista vazia com uma fila escolhida diz "nenhuma partida sua em {fila}" (`emptyText`/`noneInQueue`), não que a conta não tem partidas | `dapi.rs` (`Queue`) | `views/parts/QueueSwitch.svelte`, `lib/queue/` |
 | Heróis: tier list (nota S+…D por WR ajustado pela amostra, tendência) | `meta.rs` | `views/Heroes.svelte`, `lib/meta/` |
 | Builds: itens por fase (WR/WPA), habilidades, builds da comunidade, "Copiar build" | `builds.rs`, `build_code.rs` | `views/Builds.svelte`, `views/builds/`, `lib/builds/` |
 | Builds do alto elo (à moda do mod "Better Builds"), duas fontes num seletor (lembradas em `Settings::top_source`/`top_region`): **Elo alto** (padrão), as builds publicadas mais usadas nas partidas de Ascendente+ (senão Fantasma+), com WR; **Jogadores do topo** (issue #17), as usadas pelos 30 primeiros do leaderboard do herói na região escolhida e as que os 5 primeiros publicaram, com o lugar do autor (nunca o nome); só modo normal | `top_builds.rs` | `views/builds/TopBuilds.svelte` |
@@ -167,6 +167,7 @@ npm run dev                  # só a UI no navegador, com dados de src/lib/mock.
                              # ?janela=1 mostra os botões da janela · ?partida=1 a tela da partida
                              # ?overlay=1 o overlay (&fase=matchIntro, &timers=0) · ?protegido=1 / ?semelo=1 no perfil
                              # ?brawl=1 abre no modo Street Brawl · ?topo=1 "Builds do alto elo" nos jogadores do topo
+                             # ?semranqueada=1 só 2 casuais no histórico (Ranqueadas e Street Brawl vazias no Início e no Perfil)
                              # ?estudio=1 o estúdio de temas (temas salvos no localStorage) · ?tema=<id> outro tema
                              # ?tela=herois|builds|confrontos|perfil · &aba=scoreboard · &semvitoria=1 sem vitória anterior (com ?partida=1)
                              # ?dialogo=config as configurações (&secao=app|dados|partida|overlay|sobre) · ?update=1 o aviso de versão nova
