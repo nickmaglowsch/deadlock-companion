@@ -33,6 +33,8 @@ const settings: Settings = {
   gameMode: query.get("brawl") === "1" ? "street_brawl" : "normal",
   queue: "all",
   matchReference: "last_win",
+  topSource: query.get("topo") === "1" ? "leaders" : "stats",
+  topRegion: "europe",
 };
 
 const status = (): Status => ({

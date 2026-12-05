@@ -5,7 +5,8 @@
 //!   as faixas de tempo vão arredondadas ao dia, para acertar o cache deles (Cloudflare, 1 h) também;
 //! - uma requisição por vez, com folga entre elas (`MIN_GAP`); `429`/`503` respeitam `Retry-After`;
 //! - **nunca** `force_refetch` e nunca build por id inventado (dez erros numa hora = 24 h de bloqueio);
-//! - só vai o que a consulta precisa: herói, filtros e o account id do próprio jogador.
+//! - só vai o que a consulta precisa: herói, filtros e o account id do próprio jogador (e, nos
+//!   "Jogadores do topo" de `top_builds.rs`, os ids que o próprio leaderboard deles deu).
 //!   Jogador protegido (opt-out em deadlock-api.com/data-privacy) responde 403: vira `None`.
 
 use serde::Serialize;
@@ -189,6 +190,42 @@ impl Dapi {
             }
         }
         Err(err)
+    }
+
+    /// Como [`Dapi::get`], mas o cache em disco guarda só o que `reduce` tira da resposta: o resto
+    /// (por exemplo, os nomes dos jogadores do leaderboard) nunca vai para o disco. Mesma validade,
+    /// mesmo ritmo; sem rede, a cópia reduzida vencida ainda serve.
+    pub(crate) async fn get_reduced<T, F>(
+        &self,
+        path_and_query: &str,
+        ttl: Ttl,
+        reduce: F,
+    ) -> Result<T, Error>
+    where
+        T: Serialize + DeserializeOwned,
+        F: FnOnce(Value) -> T,
+    {
+        // Outra chave que a do cache por URL: nunca se mistura com uma resposta inteira.
+        let file = self.cache_file(&format!("{path_and_query}#reduzido"));
+        let parse = |b: Vec<u8>| serde_json::from_slice::<T>(&b).ok();
+        if let Some(t) = read_fresh(&file, ttl.duration()).and_then(parse) {
+            return Ok(t);
+        }
+        match self.fetch(path_and_query).await {
+            Ok(bytes) => {
+                let raw: Value =
+                    serde_json::from_slice(&bytes).map_err(|e| Error::Parse(e.to_string()))?;
+                let t = reduce(raw);
+                if let Ok(b) = serde_json::to_vec(&t) {
+                    let _ = crate::util::write_atomic(&file, &b);
+                }
+                Ok(t)
+            }
+            Err(e @ (Error::Net(_) | Error::Http(_))) => {
+                std::fs::read(&file).ok().and_then(parse).ok_or(e)
+            }
+            Err(e) => Err(e),
+        }
     }
 
     /// Guarda no cache por URL uma resposta buscada com [`Dapi::fetch`] (quem buscou o dado de agora

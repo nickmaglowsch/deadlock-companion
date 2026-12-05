@@ -32,6 +32,10 @@ export interface Settings {
   queue: "all" | "ranked" | "casual" | "street_brawl";
   /** Referência do Resumo da partida (`postgame::Reference`): a última vitória ou a média das últimas. */
   matchReference: "last_win" | "recent_wins";
+  /** Fonte do cartão "Builds do alto elo" (`top_builds::TopSource`): a estatística ou os jogadores do topo. */
+  topSource: "stats" | "leaders";
+  /** Região do leaderboard nos jogadores do topo (`top_builds::Region`). */
+  topRegion: "europe" | "north_america" | "south_america" | "asia" | "oceania";
 }
 
 export interface Hero {

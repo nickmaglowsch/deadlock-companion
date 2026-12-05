@@ -240,7 +240,15 @@ export function mockBuilds(cmd: string, args: Record<string, unknown>): unknown 
   if (cmd === "get_top_builds") {
     const heroId = Number(args.heroId);
     const list = heroBuilds(heroId, false).community.slice(0, 5);
-    return { heroId, tier: 10, days: 30, builds: list.map((b, i) => ({ ...b, matches: 420 - i * 70, wins: Math.round((420 - i * 70) * (0.55 - i * 0.02)), players: 40 - i * 6 })) };
+    if (args.source === "leaders") {
+      // Jogadores do topo: poucas partidas; a última só publicada pelo 2º do leaderboard (sem partidas).
+      const builds = list.map((b, i) => {
+        const matches = i === 4 ? 0 : 60 - i * 14;
+        return { ...b, matches, wins: Math.round(matches * (0.58 - i * 0.03)), players: i === 4 ? 0 : 7 - i * 2, authorRank: i === 1 ? 4 : i === 4 ? 2 : null };
+      });
+      return { heroId, source: "leaders", tier: 0, days: 30, region: args.region ?? "europe", leaders: 21, builds };
+    }
+    return { heroId, source: "stats", tier: 10, days: 30, region: null, leaders: 0, builds: list.map((b, i) => ({ ...b, matches: 420 - i * 70, wins: Math.round((420 - i * 70) * (0.55 - i * 0.02)), players: 40 - i * 6, authorRank: null })) };
   }
   if (cmd.startsWith("my_builds_")) return myBuilds(cmd, args);
   return heroBuilds(Number(args.heroId), args.gameMode === "street_brawl");

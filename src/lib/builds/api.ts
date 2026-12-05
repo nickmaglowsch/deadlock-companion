@@ -1,5 +1,5 @@
 // Builds (F2): tipos e comandos do `builds.rs`.
-import { call } from "$lib/api";
+import { call, type Settings } from "$lib/api";
 
 export type Slot = "weapon" | "vitality" | "spirit";
 export type Metric = "wr" | "wpa";
@@ -37,11 +37,23 @@ export interface Suggested { metric: Metric; name: string; categories: Suggested
 /** Build publicada (nome escrito pelo autor: só texto). */
 export interface CommunityBuild { id: number; version: number; name: string; weeklyFavorites: number; favorites: number; updated: number | null; items: number[]; code: string | null }
 
-/** Build do alto elo (`top_builds.rs`): partidas, vitórias e jogadores diferentes que a usaram. */
-export interface TopBuild extends CommunityBuild { matches: number; wins: number; players: number }
+/**
+ * Build do alto elo (`top_builds.rs`): partidas, vitórias e jogadores diferentes que a usaram. Nos jogadores do
+ * topo, `authorRank` é o lugar do autor no leaderboard do herói (só o lugar: nenhum nome) e uma build só
+ * publicada por eles vem com 0 partidas.
+ */
+export interface TopBuild extends CommunityBuild { matches: number; wins: number; players: number; authorRank: number | null }
 
-/** As builds que os jogadores das partidas de elo alto (média do lobby ≥ `tier`) mais usaram, no modo normal. */
-export interface TopBuilds { heroId: number; tier: number; days: number; builds: TopBuild[] }
+export type TopSource = Settings["topSource"];
+export type TopRegion = Settings["topRegion"];
+export const TOP_SOURCES: TopSource[] = ["stats", "leaders"];
+export const TOP_REGIONS: TopRegion[] = ["europe", "north_america", "south_america", "asia", "oceania"];
+
+/**
+ * As builds do cartão, no modo normal. `stats`: as que os jogadores das partidas de elo alto (média do lobby ≥
+ * `tier`) mais usaram. `leaders`: as usadas e as publicadas pelos `leaders` primeiros do leaderboard do herói em `region`.
+ */
+export interface TopBuilds { heroId: number; source: TopSource; tier: number; days: number; region: TopRegion | null; leaders: number; builds: TopBuild[] }
 
 export interface HeroBuilds {
   heroId: number;
@@ -104,7 +116,7 @@ export const MY_BUILDS_FULL = "my_builds_full";
 export const buildsApi = {
   shopItems: () => call<ShopItem[]>("get_shop_items"),
   heroBuilds: (heroId: number) => call<HeroBuilds>("get_hero_builds", { heroId }),
-  topBuilds: (heroId: number) => call<TopBuilds>("get_top_builds", { heroId }),
+  topBuilds: (heroId: number, source: TopSource, region: TopRegion) => call<TopBuilds>("get_top_builds", { heroId, source, region }),
   myBuilds: (heroId: number) => call<MyBuildsView>("my_builds_list", { heroId }),
   saveMyBuild: (heroId: number, build: MyBuild) => call<MyBuildsView>("my_builds_save", { heroId, build }),
   importMyBuild: (heroId: number, source: BuildSource, name: string) => call<MyBuildsView>("my_builds_import", { heroId, source, name }),

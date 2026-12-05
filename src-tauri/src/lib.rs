@@ -331,7 +331,8 @@ pub fn run() {
     });
 }
 
-/// Diagnóstico pelo terminal, sem abrir janela (`cargo run -- --diag`, `--gamelog [console.log]`).
+/// Diagnóstico pelo terminal, sem abrir janela (`cargo run -- --diag`, `--gamelog [console.log]`,
+/// `--build-code <herói>`, `--top-builds <herói> [topo] [região]`).
 /// Devolve `true` se tratou os argumentos (e o app não deve abrir).
 pub fn cli(args: &[String]) -> bool {
     match args.first().map(String::as_str) {
@@ -345,6 +346,10 @@ pub fn cli(args: &[String]) -> bool {
         }
         Some("--build-code") => {
             tauri::async_runtime::block_on(builds::cli(&args[1..]));
+            true
+        }
+        Some("--top-builds") => {
+            tauri::async_runtime::block_on(top_builds::cli(&args[1..]));
             true
         }
         _ => false,
