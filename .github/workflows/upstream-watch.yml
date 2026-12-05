@@ -1,0 +1,58 @@
+name: upstream-watch
+
+# Vigia do deadlock-api: toda semana, scripts/upstream-watch.mjs lê o openapi e confere se as rotas que hoje
+# não aceitam o modo de jogo (hero-build-stats, item-wpa-stats, /v1/builds) passaram a aceitar o Street Brawl.
+# Lacuna ligada a uma issue que fechou (hoje só a #20, hero-build-stats): reabre a issue com um comentário,
+# uma vez só (issue já aberta ou já com o comentário do vigia: nada). As outras só aparecem no resumo do job.
+# Rota que sumiu do openapi ou falha de rede: o job falha (o aviso de falha do Actions chega ao dono).
+# À mão: Actions → upstream-watch → Run workflow.
+on:
+  schedule:
+    - cron: "23 9 * * 1" # segunda, 09:23 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: upstream-watch
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Conferir o openapi e reabrir a issue
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          out="$RUNNER_TEMP/upstream-watch"
+          set +e
+          node scripts/upstream-watch.mjs --out "$out"
+          code=$?
+          set -e
+          # 0 = nada mudou, 2 = reabrir (um <issue>.md por issue em $out), 1 = erro (o --out sai mesmo assim).
+          if [ "$code" != 0 ] && [ "$code" != 1 ] && [ "$code" != 2 ]; then exit "$code"; fi
+          for f in "$out"/*.md; do
+            [ -e "$f" ] || continue
+            n=$(basename "$f" .md)
+            state=$(gh issue view "$n" --json state --jq .state)
+            seen=$(gh issue view "$n" --json comments --jq '[.comments[].body | select(contains("<!-- upstream-watch:"))] | length')
+            if [ "$state" = OPEN ]; then
+              echo "#$n já está aberta: sem comentário"
+            elif [ "$seen" != 0 ]; then
+              echo "#$n já tem o comentário do vigia: não reabre de novo"
+            else
+              gh issue reopen "$n" --comment "$(cat "$f")"
+              echo "#$n reaberta"
+              echo "Issue #$n reaberta." >> "$GITHUB_STEP_SUMMARY"
+            fi
+          done
+          exit $(( code == 1 ? 1 : 0 ))
