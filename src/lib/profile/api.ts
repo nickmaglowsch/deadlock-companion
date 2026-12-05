@@ -54,7 +54,8 @@ export interface Metric {
   clear: boolean;
 }
 
-export interface VsNext { tier: number; sameTier: boolean; days: number; matches: number; minMatches: number; metrics: Metric[] }
+/** `queue`: fila das suas partidas e da referência; no Street Brawl (sem elo) nada é comparado. */
+export interface VsNext { tier: number; sameTier: boolean; days: number; queue: import("$lib/api").Settings["queue"]; matches: number; minMatches: number; metrics: Metric[] }
 
 export const profileApi = {
   /** null = nenhuma conta da Steam vista. */

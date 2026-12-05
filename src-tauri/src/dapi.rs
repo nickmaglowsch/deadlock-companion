@@ -361,6 +361,17 @@ impl Queue {
             Queue::StreetBrawl => &[("game_mode", "street_brawl")],
         }
     }
+
+    /// A fila de uma partida do histórico pelo `game_mode` e `match_mode` dela. `None`: lobby
+    /// privado, bots… (só entram em "todas"). O mesmo que `queueOf` de `src/lib/queue/queue.ts`.
+    pub fn of(game_mode: i64, match_mode: i64) -> Option<Queue> {
+        match (game_mode, match_mode) {
+            (4, _) => Some(Queue::StreetBrawl),
+            (1, 4) => Some(Queue::Ranked),
+            (1, 1) => Some(Queue::Casual),
+            _ => None,
+        }
+    }
 }
 
 /// Filtro das estatísticas: elo (média do lobby) e modo de jogo.
@@ -566,6 +577,15 @@ mod tests {
             serde_json::from_str::<Queue>("\"street_brawl\"").unwrap(),
             Queue::StreetBrawl
         );
+    }
+
+    #[test]
+    fn queue_of_history_row() {
+        assert_eq!(Queue::of(1, 4), Some(Queue::Ranked));
+        assert_eq!(Queue::of(1, 1), Some(Queue::Casual));
+        assert_eq!(Queue::of(4, 1), Some(Queue::StreetBrawl));
+        assert_eq!(Queue::of(1, 2), None); // lobby privado
+        assert_eq!(Queue::of(0, 0), None);
     }
 
     #[test]

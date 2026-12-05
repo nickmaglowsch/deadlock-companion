@@ -270,6 +270,8 @@
   "profile.vsTitle": "Bạn so với rank kế tiếp",
   "profile.vsScope": "Các trận gần đây của bạn so với cùng tướng ở {tier}, mỗi phút ({period})",
   "profile.vsMatches": "Số trận đã phân tích: {n}",
+  "profile.vsQueue": "Hàng chờ: {queue} (trận của bạn và mốc so sánh)",
+  "profile.vsBrawl": "Street Brawl không có hạng, nên không có hạng kế tiếp để so sánh. Hãy chọn hàng chờ khác.",
   "profile.vsSameTier": "Bạn đã ở rank cao nhất: so sánh với chính {tier}.",
   "profile.vsNoRank": "Chưa có rank: so sánh với rank kế tiếp cần một trận xếp hạng.",
   "profile.vsFew": "Quá ít trận gần đây để so sánh ({n} trên tối thiểu {min}).",

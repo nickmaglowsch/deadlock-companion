@@ -272,6 +272,8 @@
   "profile.vsTitle": "Vous face au rang suivant",
   "profile.vsScope": "Vos dernières parties face aux mêmes héros en {tier}, par minute ({period})",
   "profile.vsMatches": "Parties analysées : {n}",
+  "profile.vsQueue": "File : {queue} (vos parties et la référence)",
+  "profile.vsBrawl": "Street Brawl n'a pas de rang : il n'y a donc pas de rang suivant à comparer. Choisissez une autre file.",
   "profile.vsSameTier": "Vous êtes déjà au rang le plus haut : la comparaison se fait avec {tier} lui-même.",
   "profile.vsNoRank": "Pas encore de rang : la comparaison avec le rang suivant nécessite une partie classée.",
   "profile.vsFew": "Trop peu de parties récentes pour comparer ({n} sur {min} minimum).",

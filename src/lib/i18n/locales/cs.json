@@ -276,6 +276,8 @@
   "profile.vsTitle": "Ty proti dalšímu ranku",
   "profile.vsScope": "Tvoje poslední zápasy proti stejným hrdinům v {tier}, za minutu ({period})",
   "profile.vsMatches": "Analyzované zápasy: {n}",
+  "profile.vsQueue": "Fronta: {queue} (tvé zápasy i reference)",
+  "profile.vsBrawl": "Street Brawl nemá hodnost, takže není s jakou další hodností srovnávat. Vyber jinou frontu.",
   "profile.vsSameTier": "Už máš nejvyšší rank: srovnání je se samotným {tier}.",
   "profile.vsNoRank": "Zatím bez ranku: srovnání s dalším rankem potřebuje hodnocený zápas.",
   "profile.vsFew": "Příliš málo nedávných zápasů pro srovnání ({n} z alespoň {min}).",

@@ -42,14 +42,19 @@ function heroes(queue: HeroesView["queue"]): HeroesView {
   };
 }
 
-function vsNext(): VsNext | null {
-  if (unranked() || query.get("protegido") === "1") return null;
+function vsNext(queue: VsNext["queue"]): VsNext | null {
+  if (query.get("protegido") === "1") return null;
+  // Street Brawl não tem elo: o backend nem consulta o deadlock-api.
+  if (queue === "street_brawl") return { tier: 0, sameTier: false, days: 14, queue, matches: 0, minMatches: 5, metrics: [] };
+  if (unranked()) return null;
+  // Cada fila com outra amostra (números inventados); nas casuais, poucas partidas para comparar.
+  const { n, k } = { all: { n: 20, k: 1 }, ranked: { n: 12, k: 0.94 }, casual: { n: 4, k: 1.06 } }[queue];
   const m = (key: VsNext["metrics"][number]["key"], you: number, reference: number, margin: number, lowerIsBetter = false) => ({
-    key, you, reference, delta: you - reference, margin, n: 20, clear: Math.abs(you - reference) > margin, lowerIsBetter,
+    key, you: you * k, reference, delta: you * k - reference, margin, n, clear: Math.abs(you * k - reference) > margin, lowerIsBetter,
   });
   return {
-    tier: 8, sameTier: false, days: 14, matches: 20, minMatches: 5,
-    metrics: [
+    tier: 8, sameTier: false, days: 14, queue, matches: n, minMatches: 5,
+    metrics: n < 5 ? [] : [
       m("kills", 0.19, 0.18, 0.03),
       m("deaths", 0.24, 0.18, 0.025, true),
       m("assists", 0.36, 0.37, 0.05),
@@ -63,6 +68,6 @@ function vsNext(): VsNext | null {
 export function mockProfile(cmd: string, queue: HeroesView["queue"]): unknown {
   if (cmd === "get_profile") return overview();
   if (cmd === "get_profile_heroes") return heroes(queue);
-  if (cmd === "get_profile_vs_next") return vsNext();
+  if (cmd === "get_profile_vs_next") return vsNext(queue);
   return undefined;
 }

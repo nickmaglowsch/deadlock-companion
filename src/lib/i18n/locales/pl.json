@@ -276,6 +276,8 @@
   "profile.vsTitle": "Ty kontra następna ranga",
   "profile.vsScope": "Twoje ostatnie mecze kontra ci sami bohaterowie w {tier}, na minutę ({period})",
   "profile.vsMatches": "Przeanalizowane mecze: {n}",
+  "profile.vsQueue": "Kolejka: {queue} (twoje mecze i punkt odniesienia)",
+  "profile.vsBrawl": "Street Brawl nie ma rangi, więc nie ma następnej rangi do porównania. Wybierz inną kolejkę.",
   "profile.vsSameTier": "Masz już najwyższą rangę: porównanie dotyczy samego {tier}.",
   "profile.vsNoRank": "Brak rangi: porównanie z następną rangą wymaga meczu rankingowego.",
   "profile.vsFew": "Za mało ostatnich meczów do porównania ({n} z co najmniej {min}).",

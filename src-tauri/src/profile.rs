@@ -32,10 +32,6 @@ const Z95: f64 = 1.96;
 const MAX_POINTS: usize = 2000;
 /// Período da distribuição de elos (o padrão do deadlock-api).
 const DIST_DAYS: u32 = 30;
-/// `game_mode` normal e `match_mode` sem ranque / ranqueada no histórico de partidas (a mesma base
-/// das médias do deadlock-api, que por padrão usam `ranked,unranked` no modo normal).
-const GAME_MODE_NORMAL: i64 = 1;
-const MATCH_MODES: [i64; 2] = [1, 4];
 
 // ---------- Respostas do deadlock-api (só os campos usados) ----------
 
@@ -130,29 +126,40 @@ fn tier_range(tier: u8) -> (u32, u32) {
     (t * 10, (t * 10 + 9).min(116))
 }
 
-/// Partidas de referência: um tier (média do lobby) do modo normal, ou o Street Brawl (sem elo: o
+/// Partidas de referência: um tier (média do lobby) do modo normal numa fila (`All`: ranqueadas e
+/// casuais, o padrão do deadlock-api, a mesma URL de antes), ou o Street Brawl (sem elo: o
 /// deadlock-api responde 400 a filtro de elo nesse modo).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RefScope {
-    Tier(u8),
+    Tier(u8, Queue),
     Brawl,
 }
 
 impl RefScope {
+    /// A referência da fila `queue`: o `tier` dela, ou o Street Brawl (todos os elos).
+    pub fn new(queue: Queue, tier: u8) -> RefScope {
+        match queue {
+            Queue::StreetBrawl => RefScope::Brawl,
+            q => RefScope::Tier(tier, q),
+        }
+    }
+
     fn query(self, path: &str, days: u32) -> String {
         let since = day_floor_ago(days).to_string();
         match self {
-            RefScope::Tier(tier) => {
+            RefScope::Tier(tier, queue) => {
                 let (min, max) = tier_range(tier);
                 let (min, max) = (min.to_string(), max.to_string());
-                query(
-                    path,
-                    &[
-                        ("min_unix_timestamp", &since),
-                        ("min_average_badge", &min),
-                        ("max_average_badge", &max),
-                    ],
-                )
+                let mut params = vec![
+                    ("min_unix_timestamp", since.as_str()),
+                    ("min_average_badge", min.as_str()),
+                    ("max_average_badge", max.as_str()),
+                ];
+                // Street Brawl com filtro de elo é 400: lá a referência é `Brawl`.
+                if queue != Queue::StreetBrawl {
+                    params.extend_from_slice(queue.params());
+                }
+                query(path, &params)
             }
             RefScope::Brawl => query(
                 path,
@@ -184,16 +191,6 @@ impl Dapi {
             Err(Error::NotFound) => Ok(None),
             Err(e) => Err(e),
         }
-    }
-
-    /// Totais de cada herói nas partidas com elo médio no `tier`, nos últimos `days` dias.
-    pub async fn tier_hero_stats(&self, tier: u8, days: u32) -> Result<Vec<TierHeroStat>, Error> {
-        self.ref_hero_stats(RefScope::Tier(tier), days).await
-    }
-
-    /// Duração média (min) das partidas com elo médio no `tier`.
-    pub async fn tier_minutes(&self, tier: u8, days: u32) -> Result<f64, Error> {
-        self.ref_minutes(RefScope::Tier(tier), days).await
     }
 
     /// Totais de cada herói na referência `scope`, nos últimos `days` dias.
@@ -533,11 +530,14 @@ pub struct Metric {
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct VsNext {
-    /// Tier da referência (o seguinte ao seu; no topo, o próprio).
+    /// Tier da referência (o seguinte ao seu; no topo, o próprio). 0 no Street Brawl.
     pub tier: u8,
     pub same_tier: bool,
     pub days: u32,
-    /// Partidas que entraram (normais, inteiras, com referência do herói).
+    /// Fila das suas partidas e da referência (`Settings::queue`). No Street Brawl não há elo: nada
+    /// é comparado e a janela explica.
+    pub queue: Queue,
+    /// Partidas que entraram (da fila, inteiras, com referência do herói).
     pub matches: usize,
     pub min_matches: usize,
     pub metrics: Vec<Metric>,
@@ -575,13 +575,26 @@ pub fn hero_rows(mine: &[PlayerHeroStat], tier: &[TierHeroStat], minutes: f64) -
     rows
 }
 
-/// As últimas partidas normais e inteiras, comparadas métrica a métrica com a referência.
-pub fn vs_metrics(history: &[HistoryRow], refs: &HashMap<u32, Rates>) -> (usize, Vec<Metric>) {
+/// A partida entra na comparação com o próximo elo na fila `queue`: ranqueada ou casual do modo
+/// normal (a base das médias do deadlock-api), só a da fila se ela não for "todas". Lobby privado e
+/// Street Brawl (sem elo) nunca entram.
+fn in_vs_queue(queue: Queue, m: &HistoryRow) -> bool {
+    match Queue::of(m.game_mode, m.match_mode) {
+        Some(q @ (Queue::Ranked | Queue::Casual)) => queue == Queue::All || queue == q,
+        _ => false,
+    }
+}
+
+/// As últimas partidas inteiras da fila `queue`, comparadas métrica a métrica com a referência.
+pub fn vs_metrics(
+    history: &[HistoryRow],
+    refs: &HashMap<u32, Rates>,
+    queue: Queue,
+) -> (usize, Vec<Metric>) {
     let used: Vec<(&HistoryRow, &Rates)> = history
         .iter()
         .filter(|m| {
-            m.game_mode == GAME_MODE_NORMAL
-                && MATCH_MODES.contains(&m.match_mode)
+            in_vs_queue(queue, m)
                 && m.match_duration_s >= MIN_DURATION_S
                 && m.abandoned_time_s.unwrap_or(0) == 0
         })
@@ -737,9 +750,10 @@ pub async fn get_profile_heroes(
         .map_err(err)?
         .unwrap_or(fallback_tier)
         .max(1);
+    // A referência de "Seus heróis" é o seu tier todo (ranqueadas e casuais); no Street Brawl, o modo.
     let scope = match queue {
         Queue::StreetBrawl => RefScope::Brawl,
-        _ => RefScope::Tier(tier),
+        _ => RefScope::Tier(tier, Queue::All),
     };
     // Sem a referência (rede, API fora), os seus números ainda aparecem.
     let reference = match shared.dapi.ref_hero_stats(scope, days).await {
@@ -762,29 +776,47 @@ pub async fn get_profile_heroes(
     }))
 }
 
+/// Você contra o próximo elo na fila das configurações (`Settings::queue`): as suas partidas e a
+/// referência (o tier seguinte) da mesma fila. No Street Brawl não há elo: nada vai ao deadlock-api.
 #[tauri::command]
 pub async fn get_profile_vs_next(shared: State<'_, Arc<Shared>>) -> Result<Option<VsNext>, String> {
     let Some(id) = account(&shared).await else {
         return Ok(None);
     };
+    let (days, queue) = {
+        let s = shared.settings.lock().await;
+        (s.days, s.queue)
+    };
+    if queue == Queue::StreetBrawl {
+        return Ok(Some(VsNext {
+            tier: 0,
+            same_tier: false,
+            days,
+            queue,
+            matches: 0,
+            min_matches: MIN_MATCHES,
+            metrics: Vec::new(),
+        }));
+    }
     let err = |e: Error| e.to_string();
     let Some(tier) = my_tier(&shared, id).await.map_err(err)? else {
         return Ok(None);
     };
-    let days = shared.settings.lock().await.days;
     let next = (tier + 1).min(11);
-    let rows = shared.dapi.tier_hero_stats(next, days).await.map_err(err)?;
-    let minutes = shared.dapi.tier_minutes(next, days).await.map_err(err)?;
+    let scope = RefScope::new(queue, next);
+    let rows = shared.dapi.ref_hero_stats(scope, days).await.map_err(err)?;
+    let minutes = shared.dapi.ref_minutes(scope, days).await.map_err(err)?;
     let refs: HashMap<u32, Rates> = rows
         .iter()
         .filter_map(|r| ref_rates(r, minutes).map(|x| (r.hero_id, x)))
         .collect();
     let history = parse_history(shared.dapi.match_history(id).await.map_err(err)?);
-    let (matches, metrics) = vs_metrics(&history, &refs);
+    let (matches, metrics) = vs_metrics(&history, &refs, queue);
     Ok(Some(VsNext {
         tier: next,
         same_tier: next == tier,
         days,
+        queue,
         matches,
         min_matches: MIN_MATCHES,
         metrics: if matches >= MIN_MATCHES {
@@ -1020,7 +1052,7 @@ mod tests {
             },
             good.clone(),
         ];
-        let (n, metrics) = vs_metrics(&rows, &refs);
+        let (n, metrics) = vs_metrics(&rows, &refs, Queue::All);
         assert_eq!(n, 2);
         assert_eq!(metrics.len(), 5);
         let deaths = metrics.iter().find(|m| m.key == "deaths").unwrap();
@@ -1028,6 +1060,77 @@ mod tests {
         assert!(deaths.gap.delta.abs() < 1e-12);
         let souls = metrics.iter().find(|m| m.key == "souls").unwrap();
         assert!((souls.gap.you - 1200.0).abs() < 1e-9);
+    }
+
+    #[test]
+    fn vs_metrics_follows_the_queue() {
+        let refs: HashMap<u32, Rates> = [(
+            1,
+            Rates {
+                kills: 0.2,
+                deaths: 0.2,
+                assists: 0.4,
+                souls: 1200.0,
+                last_hits: 5.0,
+            },
+        )]
+        .into();
+        let row = |match_id, game_mode, match_mode| HistoryRow {
+            match_id,
+            hero_id: 1,
+            game_mode,
+            match_mode,
+            match_duration_s: 1800,
+            player_kills: match_id,
+            ..Default::default()
+        };
+        // 3 ranqueadas, 2 casuais, 1 lobby privado e 1 Street Brawl.
+        let rows = vec![
+            row(1, 1, 4),
+            row(2, 1, 1),
+            row(3, 1, 4),
+            row(4, 1, 2),
+            row(5, 4, 1),
+            row(6, 1, 1),
+            row(7, 1, 4),
+        ];
+        let kills = |queue| {
+            let (n, metrics) = vs_metrics(&rows, &refs, queue);
+            let k = metrics.iter().find(|m| m.key == "kills").map(|m| m.gap.you);
+            (n, k.map(|you| (you * 30.0 * n as f64).round() as u64))
+        };
+        // Todas: ranqueadas e casuais (1+2+3+6+7 abates), sem o lobby privado nem o Street Brawl.
+        assert_eq!(kills(Queue::All), (5, Some(19)));
+        assert_eq!(kills(Queue::Ranked), (3, Some(1 + 3 + 7)));
+        assert_eq!(kills(Queue::Casual), (2, Some(2 + 6)));
+        // Street Brawl não tem elo: nada entra.
+        assert_eq!(kills(Queue::StreetBrawl), (0, None));
+    }
+
+    #[test]
+    fn reference_scope_follows_the_queue() {
+        let since = day_floor_ago(14);
+        let badge = format!("min_unix_timestamp={since}&min_average_badge=80&max_average_badge=89");
+        let path = "/v1/analytics/hero-stats";
+        // "Todas" é a URL de antes (o cache continua valendo).
+        assert_eq!(
+            RefScope::new(Queue::All, 8).query(path, 14),
+            format!("{path}?{badge}")
+        );
+        assert_eq!(
+            RefScope::new(Queue::Ranked, 8).query(path, 14),
+            format!("{path}?{badge}&match_mode=ranked")
+        );
+        assert_eq!(
+            RefScope::new(Queue::Casual, 8).query(path, 14),
+            format!("{path}?{badge}&match_mode=unranked")
+        );
+        // Street Brawl: sem filtro de elo (400 no deadlock-api).
+        assert_eq!(RefScope::new(Queue::StreetBrawl, 8), RefScope::Brawl);
+        assert_eq!(
+            RefScope::Tier(8, Queue::StreetBrawl).query(path, 14),
+            format!("{path}?{badge}")
+        );
     }
 
     #[test]

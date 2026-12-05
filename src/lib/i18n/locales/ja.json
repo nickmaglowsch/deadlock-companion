@@ -270,6 +270,8 @@
   "profile.vsTitle": "あなた vs 次のランク",
   "profile.vsScope": "直近の試合を{tier}の同じヒーローと比較、1分あたり（{period}）",
   "profile.vsMatches": "分析した試合：{n}",
+  "profile.vsQueue": "キュー：{queue}（あなたの試合と比較対象）",
+  "profile.vsBrawl": "Street Brawl にはランクがないため、次のランクとは比較できません。別のキューを選んでください。",
   "profile.vsSameTier": "すでに最高ランクです。{tier}自体と比較しています。",
   "profile.vsNoRank": "まだランクがありません。次のランクとの比較にはランク戦が必要です。",
   "profile.vsFew": "比較に使える最近の試合が少なすぎます（{n}／最低{min}）。",

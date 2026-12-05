@@ -272,6 +272,8 @@
   "profile.vsTitle": "Você contra o próximo elo",
   "profile.vsScope": "Suas últimas partidas contra os mesmos heróis em {tier}, por minuto ({period})",
   "profile.vsMatches": "Partidas analisadas: {n}",
+  "profile.vsQueue": "Fila: {queue} (suas partidas e a referência)",
+  "profile.vsBrawl": "O Street Brawl não tem elo, então não há próximo elo para comparar. Escolha outra fila.",
   "profile.vsSameTier": "Você já está no elo mais alto: a comparação é com o próprio {tier}.",
   "profile.vsNoRank": "Sem elo ainda: a comparação com o próximo elo precisa de uma ranqueada.",
   "profile.vsFew": "Poucas partidas recentes para comparar ({n} de no mínimo {min}).",

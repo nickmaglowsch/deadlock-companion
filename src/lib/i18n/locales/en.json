@@ -272,6 +272,8 @@
   "profile.vsTitle": "You vs the next rank",
   "profile.vsScope": "Your recent matches vs the same heroes in {tier}, per minute ({period})",
   "profile.vsMatches": "Matches analyzed: {n}",
+  "profile.vsQueue": "Queue: {queue} (your matches and the reference)",
+  "profile.vsBrawl": "Street Brawl has no rank, so there is no next rank to compare with. Pick another queue.",
   "profile.vsSameTier": "You are already at the top rank, so the comparison is with {tier} itself.",
   "profile.vsNoRank": "No rank yet: comparing with the next rank needs a ranked match.",
   "profile.vsFew": "Too few recent matches to compare ({n} of at least {min}).",
